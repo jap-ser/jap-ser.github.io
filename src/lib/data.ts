@@ -40,6 +40,22 @@ import resultsRaw from '../../data/results.json';
 // town は町名（丁目・番地は書かない）。省いてもよい
 export type ResultItem = { date: string; city: string; town?: string; type: string; kind: '買取' | '仲介'; note: string };
 export const results = (resultsRaw as { items: ResultItem[] }).items ?? [];
+// 実績で公開するのは「年月・市町・町名・種別・区分」だけ（2026-11-29 康太さん「詳細は絶対オープンにしない」）。
+// 金額・面積・丁目などをうっかり書いても公開されないよう、決めた項目以外や note の記入があればビルドを止める。
+// （中身はログに出さない。GitHub のビルド記録は誰でも見られるため）
+const RESULT_KEYS = ['date', 'city', 'town', 'type', 'kind', 'note'];
+(results as unknown as Record<string, unknown>[]).forEach((it, i) => {
+  const str = (k: string) => String(it[k] ?? '');
+  const problems = [
+    ...Object.keys(it).filter((k) => !RESULT_KEYS.includes(k)).map((k) => `決めていない項目「${k}」`),
+    str('note') !== '' ? 'note に記入がある' : '',
+    /^\d{4}-\d{2}-\d{2}$/.test(str('date')) ? '' : 'date の形が YYYY-MM-DD でない',
+    str('kind') === '買取' || str('kind') === '仲介' ? '' : 'kind が 買取・仲介 以外',
+    /丁目|番地|[0-9０-９]/.test(str('town')) ? 'town に丁目・番地・数字がある' : '',
+    /[0-9０-９]/.test(str('city') + str('type')) || str('city').length > 12 || str('type').length > 16 ? 'city か type に数字・長い文がある' : '',
+  ].filter(Boolean);
+  if (problems.length) throw new Error(`data/results.json の ${i + 1} 件目: ${problems.join('、')}。実績に書けるのは 年月・市町・町名・種別・区分 だけです（詳細は公開しない決まり。README を参照）`);
+});
 // 実績の年月の表示（例: 2024-05-01 → 2024年5月）
 export const ym = (d: string) => `${Number(d.slice(0, 4))}年${Number(d.slice(5, 7))}月`;
 
