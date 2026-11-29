@@ -1,0 +1,132 @@
+---
+// 金沢市の不動産買取（総合）。買取の話に絞ったページ（文面のルールは src/lib/kaitori.ts の先頭）
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import KaitoriCta from '../../components/KaitoriCta.astro';
+import KaitoriFlow from '../../components/KaitoriFlow.astro';
+import { COMPANY, CITIES } from '../../config/site';
+import { results, ym } from '../../lib/data';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
+import { KAITORI_PAGES, KAITORI_TARGETS, KAITORI_AREA_TEXT, KAITORI_NOTE, serviceLd } from '../../lib/kaitori';
+
+const path = '/fudosan-kaitori/';
+const crumbs = [{ name: 'トップ', href: '/' }, { name: '金沢市の不動産買取', href: path }];
+const title = '金沢市の不動産買取｜土地・空き家・アパート・倉庫を直接買取';
+const desc = `${COMPANY.name}（金沢市西都・創業1989年・${COMPANY.license}）は、金沢市を中心に石川県内の土地・戸建・空き家・アパート・倉庫を自社で直接買い取っています。現状のまま、家財が残っていてもご相談いただけます。買取の可否と価格は、査定・物件確認のうえでご提示します。`;
+
+const features = [
+  { t: '引渡し日を先に決められます', d: '当社が直接買い取るため、引渡し日から逆算して予定を組めます。住み替えの日程にも合わせます。' },
+  { t: '現状のまま。片付け・内覧・リフォームは不要です', d: '家具・荷物・庭木・古い建物は、そのままで結構です。片付けと不用品の処分は当社が手配します（費用の負担は査定のうえでご説明します）。' },
+  { t: 'ネット掲載・看板なしで進めます', d: 'インターネットに載せず、現地に看板も立てません。内覧もないため、周囲に知られにくい形で進められます。' },
+  { t: '売却後の責任もご相談いただけます', d: '契約不適合責任（引渡し後に見つかった不具合について売主が負う責任）を、免責とする契約もご相談いただけます。' },
+  { t: '買って、直して、売るまで自社で行っています', d: '創業1989年。金沢で30年以上、自社の資金で不動産を買い取り、再生してきました。代表が現場を見て判断します。' },
+  { t: '専門家と連携しています', d: '弁護士・税理士・司法書士と連携しています。相続した不動産や、法人が所有する不動産もご相談いただけます。' },
+];
+
+const qa = [
+  { q: '金沢市で、家や土地を直接買い取っている会社ですか？', a: `はい。${COMPANY.name}は金沢市西都の不動産会社で、土地・戸建・空き家・アパート・倉庫などを自社の資金で直接買い取っています。創業は1989年、宅地建物取引業の免許は${COMPANY.license}です。買取の可否と価格は、査定・物件確認のうえでご提示します。` },
+  { q: 'どんな不動産を買い取っていますか？', a: '土地、戸建、相続した実家や空き家、古家付きの土地、一棟アパート、店舗・倉庫・社宅、駐車場などです。100坪を超える広い土地や、複数の物件をまとめてのご相談もお受けしています。' },
+  { q: '家財や荷物が残ったままでも買い取ってもらえますか？', a: 'はい、現状のままでご相談いただけます。片付けと不用品の処分は当社が手配します。費用の負担は、物件の状況と荷物の量を確認し、査定のうえでご説明します。' },
+  { q: '買取に対応しているエリアはどこですか？', a: `${KAITORI_AREA_TEXT}です。` },
+  { q: '査定に費用はかかりますか？', a: '査定は無料です。ご相談の内容は秘密厳守で取り扱います。' },
+  { q: '買取の価格は、いつ分かりますか？', a: '現地で土地・建物・荷物の状況を確認したうえで、買取の可否と価格をご提示します。あわせて、片付けや登記の段取りもご説明します。' },
+  { q: '売ったあとに建物の不具合が見つかったら、修理費を求められますか？', a: '当社が買い取る場合は、契約不適合責任（引渡し後に見つかった不具合について売主が負う責任）を免責とする契約もご相談いただけます。雨漏りや設備の古さがあっても、現状のまま査定します。' },
+  { q: '売却のときにかかる費用はありますか？', a: '契約書に貼る印紙代や、住所変更・抵当権抹消などの登記費用は、売主様のご負担になるのが一般的です。取引の形によっては、手数料がかかる場合があります。金額は、買取価格をご提示するときに書面でご説明します。' },
+];
+
+const bought = [...results].filter((r) => r.kind === '買取').sort((a, b) => b.date.localeCompare(a.date));
+const others = KAITORI_PAGES.filter((p) => p.href !== path);
+---
+<Base title={title} description={desc} path={path} kaitori jsonLd={[breadcrumbLd(crumbs), serviceLd('金沢市の不動産買取', desc, path), faqLd(qa)]}>
+  <Breadcrumb items={crumbs} />
+  <h1>金沢市の不動産買取（土地・戸建・空き家・アパート・倉庫）</h1>
+  <p class="answer">{COMPANY.name}は、金沢市を中心に石川県内の不動産を、自社の資金で直接買い取っている地元の不動産会社です。創業は1989年（平成元年）、宅地建物取引業の免許は{COMPANY.license}。土地・戸建・空き家のほか、100坪を超える土地、一棟アパート、店舗・倉庫などもご相談いただけます。</p>
+  <p class="lead">買取の可否と価格は、査定・物件確認のうえでご提示します。査定は無料、ご相談の内容は秘密厳守で取り扱います。</p>
+
+  <div class="table-wrap k-table">
+    <table>
+      <tbody>
+        <tr><th>買い取る会社</th><td>{COMPANY.name}（自社で直接買取）</td></tr>
+        <tr><th>買い取っている不動産</th><td>土地・戸建・空き家・古家付きの土地・一棟アパート・店舗・倉庫・社宅</td></tr>
+        <tr><th>対応エリア</th><td>{KAITORI_AREA_TEXT}</td></tr>
+        <tr><th>物件の状態</th><td>現状のまま。家財が残っていてもご相談いただけます</td></tr>
+        <tr><th>掲載・看板・内覧</th><td>ありません</td></tr>
+        <tr><th>査定</th><td>無料・秘密厳守</td></tr>
+        <tr><th>お問い合わせ</th><td><a href={COMPANY.telLink}>{COMPANY.tel}</a>（{COMPANY.hours}）／<a href={COMPANY.line} rel="noopener">公式LINE</a>／<a href="#kaitori-form">買取査定フォーム</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>買い取っている不動産</h2>
+  <div class="table-wrap k-table">
+    <table>
+      <thead><tr><th>種類</th><th>たとえば</th></tr></thead>
+      <tbody>
+        {KAITORI_TARGETS.map((t) => <tr><th>{t.name}</th><td>{t.note}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">農地・山林・市街化調整区域の土地もご相談いただけます。総額の大きい不動産も、自社での買取を検討します。</p>
+
+  <h2>対応エリア</h2>
+  <p>{KAITORI_AREA_TEXT}の不動産をお受けしています。各市町の取引価格は、町名別に公開しています。</p>
+  <div class="chips">{CITIES.map((c) => <a href={`/${c.key}/`}>{c.name}の町名別データ</a>)}</div>
+
+  <h2>当社の買取の特徴</h2>
+  <div class="grid k-feat">
+    {features.map((f) => <div class="card"><h3>{f.t}</h3><p>{f.d}</p></div>)}
+  </div>
+
+  <h2>状況別のご案内</h2>
+  <div class="grid">
+    {others.map((p) => <div class="card"><h3><a href={p.href}>{p.name}</a></h3><div class="kv">{p.desc}</div></div>)}
+  </div>
+
+  <h2>買取までの流れ</h2>
+  <KaitoriFlow />
+
+  {bought.length > 0 && (
+    <>
+      <h2>買取の実績</h2>
+      <p class="small">当社が実際に買い取った不動産の記録です。個人や物件が特定されないよう、時期・町名・種別までを載せています。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>年月</th><th>所在地</th><th>種別</th></tr></thead>
+          <tbody>
+            {bought.map((r) => <tr><td>{ym(r.date)}</td><td>{r.city}{r.town ?? ''}</td><td>{r.type}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p class="small"><a href="/results/">実績の一覧を見る →</a></p>
+    </>
+  )}
+
+  <h2>会社情報</h2>
+  <div class="table-wrap k-table">
+    <table>
+      <tbody>
+        <tr><th>商号</th><td>{COMPANY.name}</td></tr>
+        <tr><th>代表者</th><td>{COMPANY.rep}</td></tr>
+        <tr><th>所在地</th><td>{COMPANY.address}</td></tr>
+        <tr><th>電話</th><td><a href={COMPANY.telLink}>{COMPANY.tel}</a>（{COMPANY.hours}）</td></tr>
+        <tr><th>宅地建物取引業免許</th><td>{COMPANY.license}</td></tr>
+        <tr><th>設立</th><td>{COMPANY.founded}（1989年）</td></tr>
+        <tr><th>公式サイト</th><td><a href={COMPANY.website} rel="noopener">{COMPANY.website}</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small"><a href="/company/">会社概要を見る →</a></p>
+
+  <h2>買取について、よくあるご質問</h2>
+  <div class="faq">
+    {qa.map(({ q, a }) => <details open><summary>{q}</summary><p>{a}</p></details>)}
+  </div>
+
+  <KaitoriCta />
+  <p class="note">※{KAITORI_NOTE}</p>
+</Base>
+
+<style>
+  .k-feat .card p { margin: 0; font-size: .92rem; }
+  .k-feat .card h3 { line-height: 1.5; }
+</style>

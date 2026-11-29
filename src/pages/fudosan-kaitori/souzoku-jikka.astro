@@ -1,0 +1,93 @@
+---
+// 相続した実家を、家財が残ったまま買取（文面のルールは src/lib/kaitori.ts の先頭）
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import KaitoriCta from '../../components/KaitoriCta.astro';
+import KaitoriFlow from '../../components/KaitoriFlow.astro';
+import { COMPANY } from '../../config/site';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
+import { KAITORI_PAGES, KAITORI_AREA_TEXT, KAITORI_NOTE, serviceLd } from '../../lib/kaitori';
+
+const path = '/fudosan-kaitori/souzoku-jikka/';
+const crumbs = [{ name: 'トップ', href: '/' }, { name: '金沢市の不動産買取', href: '/fudosan-kaitori/' }, { name: '相続した実家を、家財が残ったまま買取', href: path }];
+const title = '金沢で相続した実家を、家財が残ったまま買取';
+const desc = `金沢市・石川県内で相続した実家や空き家を、家財・荷物が残ったままの状態で${COMPANY.name}が直接買い取ります。片付けと不用品の処分は当社が手配（費用の負担は査定のうえ）。相続登記がまだの場合も、司法書士と連携して進めます。創業1989年・${COMPANY.license}。`;
+
+const qa = [
+  { q: '金沢で相続した実家を、家財が残ったまま買い取ってもらえますか？', a: `はい。${COMPANY.name}は、金沢市・石川県内で相続した実家や空き家を、家財や荷物が残ったままの状態で直接買い取っています。片付けと不用品の処分は当社が手配します。買取の可否と価格は、査定・物件確認のうえでご提示します。` },
+  { q: '片付けの費用は、誰が負担しますか？', a: '片付けと不用品の処分は当社が手配します。費用の負担は、物件の状況と荷物の量を確認し、査定のうえでご説明します。' },
+  { q: '仏壇や形見の品は、どうすればよいですか？', a: '仏壇・仏具、お位牌、写真や形見の品など、ご家族で引き取るものは、引渡しまでにお持ち出しください。それ以外の家具・家電・不用品は、そのままで結構です。' },
+  { q: '名義が亡くなった親のままです。相談できますか？', a: 'ご相談いただけます。売却には相続登記（名義を相続人に変える手続き）が必要です。当社は司法書士と連携しており、売却の段取りとあわせて進めます。相続登記は2024年4月から義務になっています。' },
+  { q: '相続人が何人かいます。どう進めればよいですか？', a: '売却には、名義人になる相続人全員の同意が必要です。買取の価格と条件は書面でご提示しますので、ご家族で相談する時間をとってください。急かしません。' },
+  { q: '遠方に住んでいて、何度も金沢に行けません。', a: '現地の確認と、契約・決済のときの最小限のご来訪で済むように組みます。オンラインでの打合せや、司法書士による郵送での手続きにも対応しています。' },
+  { q: '何年も空き家のままで、傷みがあります。相談できますか？', a: 'ご相談いただけます。雨漏りや設備の古さがあっても、現状のまま現地を確認し、買取の可否と価格をご提示します。' },
+];
+const others = KAITORI_PAGES.filter((p) => p.href !== path);
+---
+<Base title={title} description={desc} path={path} kaitori jsonLd={[breadcrumbLd(crumbs), serviceLd('相続した実家・空き家の買取（金沢市・石川県）', desc, path), faqLd(qa)]}>
+  <Breadcrumb items={crumbs} />
+  <h1>金沢で相続した実家を、家財が残ったまま買取</h1>
+  <div class="aside-photo"><img src="/img/living.jpg" alt="" loading="lazy" /><small>写真はイメージです</small></div>
+  <p class="answer">金沢市・石川県内で相続したご実家は、家財や荷物が残ったままの状態で、{COMPANY.name}が直接買い取ります。片付けと不用品の処分は当社が手配しますので、片付けを始める前にご相談ください。</p>
+  <p class="lead">費用の負担は、物件の状況と荷物の量を確認し、査定のうえでご説明します。買取の可否と価格は、査定・物件確認のうえでご提示します。</p>
+
+  <div class="table-wrap k-table" style="clear:both">
+    <table>
+      <tbody>
+        <tr><th>対象</th><td>相続した実家、空き家になっている家、古い家が建っている土地</td></tr>
+        <tr><th>家財・荷物</th><td>残ったままで結構です。片付けと処分は当社が手配します</td></tr>
+        <tr><th>建物の状態</th><td>現状のまま。雨漏りや設備の古さがあってもご相談いただけます</td></tr>
+        <tr><th>相続登記</th><td>まだの場合もご相談いただけます（司法書士と連携）</td></tr>
+        <tr><th>対応エリア</th><td>{KAITORI_AREA_TEXT}</td></tr>
+        <tr><th>査定</th><td>無料・秘密厳守</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>片付けを始める前に、ご相談ください</h2>
+  <div class="prose">
+    <p>相続した家で一番の負担になるのは、荷物です。ご自分で片付けを始めると、休日のたびに通うことになり、処分の費用もかかります。</p>
+    <p>当社が買い取る場合は、家具・家電などの家財の片付けと不用品の処分、庭木の伐採、建物の解体まで、当社が手配します。先にご家族で引き取るものを決めていただければ、残りはそのままで結構です。</p>
+    <ul>
+      <li>引き取るもの：仏壇・仏具、お位牌、写真、形見の品、権利証などの書類</li>
+      <li>そのままでよいもの：家具、家電、食器、衣類、庭木、物置の中のもの</li>
+    </ul>
+    <p class="small muted">※費用の負担の範囲は、物件の状況と量により、査定のうえで決めさせていただきます。</p>
+  </div>
+
+  <h2>相続登記がまだの場合</h2>
+  <div class="prose">
+    <p>2024年4月から、相続登記は義務になりました。相続で不動産を取得したことを知った日から3年以内に登記をしないと、過料の対象になります。</p>
+    <p>売却には相続登記が必要ですが、登記がまだの方もご相談いただけます。当社は司法書士と連携しており、売却の段取りとあわせて進めます。手続きのために何度も出向く必要はありません。</p>
+  </div>
+
+  <h2>遠方にお住まいの場合</h2>
+  <div class="prose">
+    <p>現地の確認と、契約・決済のときの最小限のご来訪で済むように組みます。オンラインでの打合せや、司法書士による郵送での手続きにも対応しています。</p>
+  </div>
+
+  <h2>ご相談のときに分かると、査定が早く進むもの</h2>
+  <ul class="prose">
+    <li>物件の所在地（町名・番地）</li>
+    <li>固定資産税の納税通知書（課税明細書）</li>
+    <li>登記の名義（どなたの名義か）と、相続人の人数</li>
+  </ul>
+  <p class="small">お手元にない場合も、ご相談いただけます。分かる範囲でお知らせください。</p>
+
+  <h2>買取までの流れ</h2>
+  <KaitoriFlow />
+
+  <h2>相続した実家の買取について、よくあるご質問</h2>
+  <div class="faq">
+    {qa.map(({ q, a }) => <details open><summary>{q}</summary><p>{a}</p></details>)}
+  </div>
+
+  <h2>あわせてご覧ください</h2>
+  <div class="chips">
+    {others.map((p) => <a href={p.href}>{p.name}</a>)}
+    <a href="/guide/souzoku/">相続した家・土地を売るときの順番</a>
+  </div>
+
+  <KaitoriCta heading="相続した実家の売却をお考えの方へ" />
+  <p class="note">※{KAITORI_NOTE}</p>
+</Base>

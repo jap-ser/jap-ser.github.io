@@ -4,19 +4,27 @@
 // 2026-09-25: compact でも「町名・住所」「今の状況」を聞く（トップから届いた問い合わせに住所が無かったため）
 import { COMPANY, FORM, CITIES } from '../config/site';
 
-interface Props { variant?: 'compact' | 'full'; city?: string; title?: string; note?: string }
-const { variant = 'compact', city = '', title = 'まずは相場と買取の目安を確認（無料）', note = '' } = Astro.props;
+// kaitori: 買取の専用ページ（/fudosan-kaitori/）用。買取LPの査定フォームと同じ言葉・同じ選択肢にする
+//   （仲介の選択肢や「相場だけ」「住所を送るだけ」を出さない。町名・番地は必須。2026-11-20 康太さんの方針）
+interface Props { variant?: 'compact' | 'full'; city?: string; title?: string; note?: string; kaitori?: boolean }
+const { variant = 'compact', city = '', title = 'まずは相場と買取の目安を確認（無料）', note = '', kaitori = false } = Astro.props;
 const full = variant === 'full';
 const uid = `lf-${Math.random().toString(36).slice(2, 8)}`;
 const TYPES = ['戸建（一戸建て）', '土地・古家付き土地', 'マンション', 'アパート・収益物件', '倉庫・店舗・事業用', 'その他・わからない'];
 const CITY_OPTS = [...CITIES.map((c) => c.name), '内灘町', '加賀市', '七尾市', '石川県内その他', '石川県外'];
-const WISH = ['買取と仲介の両方の価格を見たい', 'まずは相場・概算だけ知りたい', '年内に引渡しを終えたい（買取）', '片付けずにそのまま手放したい（買取）', '周囲に知られずに売りたい（買取）'];
+const WISH = kaitori
+  ? ['片付けずにそのまま手放したい', '周囲に知られずに売りたい', '引渡し日を決めて売りたい', '年内に引渡しを終えたい']
+  : ['買取と仲介の両方の価格を見たい', 'まずは相場・概算だけ知りたい', '年内に引渡しを終えたい（買取）', '片付けずにそのまま手放したい（買取）', '周囲に知られずに売りたい（買取）'];
+const headNote = kaitori ? '査定無料・秘密厳守' : '入力1分。しつこい営業はしません';
+const submitLabel = kaitori ? '買取査定を依頼する（無料）' : '相場と買取の目安を聞く（無料）';
+const defaultNote = kaitori ? '買取の可否と価格は、査定・物件確認のうえでご提示します。' : '査定・物件確認のうえでご提示します。売るかどうか決めていなくても構いません。';
+const lineLabel = kaitori ? 'LINEで相談する' : 'LINEで住所を送るだけ';
 const STATUS = ['空き家になっている', '相続した・相続予定', '自分が住んでいる', '人に貸している', '遠方に住んでいて管理できない', 'その他'];
 const AGE = ['わからない・該当なし', '10年未満', '10〜20年', '20〜30年', '30〜40年', '40〜50年', '50年以上'];
 const WHEN = ['未定', '年内（12月まで）', '3か月以内', '半年以内', '1年以内'];
 ---
 <div class="lead-form" id={uid} data-endpoint={FORM.endpoint} data-line={COMPANY.line} data-variant={variant}>
-  <div class="lf-head"><b>{title}</b><span>入力1分。しつこい営業はしません</span></div>
+  <div class="lf-head"><b>{title}</b><span>{headNote}</span></div>
   <form class="lf-body" novalidate>
     <input type="text" name="website" class="lf-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
     <label class="lf-field"><span>物件の種類 <em>必須</em></span>
@@ -31,7 +39,11 @@ const WHEN = ['未定', '年内（12月まで）', '3か月以内', '半年以�
         {CITY_OPTS.map((c) => <option selected={c === city}>{c}</option>)}
       </select>
     </label>
-    <label class="lf-field"><span>町名・住所（分かる範囲で）</span><input name="住所" placeholder="例：西都2丁目 ／ マンション名" autocomplete="street-address" /></label>
+    {kaitori ? (
+      <label class="lf-field"><span>町名・番地 <em>必須</em></span><input name="住所" required placeholder="例：西都2丁目（番地は分かる範囲で）" autocomplete="street-address" /></label>
+    ) : (
+      <label class="lf-field"><span>町名・住所（分かる範囲で）</span><input name="住所" placeholder="例：西都2丁目 ／ マンション名" autocomplete="street-address" /></label>
+    )}
     <label class="lf-field"><span>今の状況</span>
       <select name="状況"><option value="">選んでください</option>{STATUS.map((s) => <option>{s}</option>)}</select>
     </label>
@@ -66,10 +78,10 @@ const WHEN = ['未定', '年内（12月まで）', '3か月以内', '半年以�
       <label class="lf-field"><span>ご質問・ご事情（任意）</span><textarea name="備考" rows="4"></textarea></label>
     )}
     <p class="lf-err" hidden>必須の項目を入力してください</p>
-    <button type="submit" class="lf-submit">相場と買取の目安を聞く（無料）</button>
-    <p class="lf-note">{note || '査定・物件確認のうえでご提示します。売るかどうか決めていなくても構いません。'}<br />送信内容は<a href="/privacy/">プライバシーポリシー</a>に基づき、ご相談への回答にのみ使います。</p>
+    <button type="submit" class="lf-submit">{submitLabel}</button>
+    <p class="lf-note">{note || defaultNote}<br />送信内容は<a href="/privacy/">プライバシーポリシー</a>に基づき、ご相談への回答にのみ使います。</p>
     <div class="lf-or">または</div>
-    <a class="btn line lf-line" href={COMPANY.line} rel="noopener">LINEで住所を送るだけ</a>
+    <a class="btn line lf-line" href={COMPANY.line} rel="noopener">{lineLabel}</a>
   </form>
   <div class="lf-done" hidden>
     <b class="lf-done-title">送信ありがとうございます</b>

@@ -1,0 +1,17 @@
+---
+// 買取までの流れ（買取の専用ページ共通）
+import { KAITORI_FLOW } from '../lib/kaitori';
+---
+<ol class="k-flow">
+  {KAITORI_FLOW.map((s, i) => (
+    <li><span class="k-no">{i + 1}</span><div><b>{s.t}</b><p>{s.d}</p></div></li>
+  ))}
+</ol>
+
+<style>
+  .k-flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .k-flow li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; }
+  .k-no { width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; display: grid; place-items: center; font-family: var(--serif); }
+  .k-flow b { display: block; font-family: var(--serif); color: var(--ink); }
+  .k-flow p { margin: 2px 0 0; font-size: .92rem; color: var(--text); }
+</style>

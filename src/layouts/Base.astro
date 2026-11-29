@@ -10,8 +10,9 @@ interface Props {
   jsonLd?: object[];         // 追加の構造化データ
   noindex?: boolean;
   wide?: boolean;            // トップなど、ヒーローを全幅で使うページ
+  kaitori?: boolean;         // 買取の専用ページ。離脱時の案内（相場サイト向けの文面）を出さず、下の固定ボタンをページ内の買取フォームへ向ける
 }
-const { title, description, path, jsonLd = [], noindex = false, wide = false } = Astro.props;
+const { title, description, path, jsonLd = [], noindex = false, wide = false, kaitori = false } = Astro.props;
 const canonical = new URL(path, SITE.url).href;
 const fullTitle = path === '/' ? SITE.name : `${title} | ${SITE.shortName}`;
 
@@ -19,6 +20,8 @@ const orgLd = {
   '@context': 'https://schema.org',
   '@type': 'RealEstateAgent',
   name: COMPANY.name,
+  description: '金沢市を中心に石川県内の土地・戸建・空き家・アパート・倉庫を自社で直接買い取る不動産会社。宅地建物取引業 ' + COMPANY.license + '。',
+  foundingDate: '1989-01-25',
   url: SITE.url,
   logo: new URL('/img/logo.png', SITE.url).href,
   image: new URL('/img/logo.png', SITE.url).href,
@@ -131,6 +134,7 @@ const siteLd = {
     td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 12px; }
     .table-wrap table { margin: 0; }
+    .k-table th { white-space: normal; width: 34%; min-width: 6.5em; }
     .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
     .card { border: 1px solid var(--rule); border-radius: 14px; padding: 16px 18px; background: #fff; box-shadow: 0 6px 20px rgba(20, 50, 40, .05); }
     .card h3 { margin: 0 0 6px; font-size: 1rem; }
@@ -213,7 +217,9 @@ const siteLd = {
     <nav class="g" aria-label="主なページ">
       <div class="wrap">
         <a href="/#areas">町名別相場</a>
-        <a href="/kaitori/">仲介と買取</a>
+        <a href="/fudosan-kaitori/">不動産買取</a>
+        {/* 買取の専用ページでは「仲介」の文字を出さない（2026-11-20 康太さんの方針） */}
+        {!kaitori && <a href="/kaitori/">仲介と買取</a>}
         <a href="/guide/">状況別ガイド</a>
         <a href="/results/">実績</a>
         <a href="/faq/">よくある質問</a>
@@ -248,7 +254,8 @@ const siteLd = {
         <div>
           <strong>ご案内</strong>
           <ul>
-            <li><a href="/kaitori/">仲介と当社買取の違い</a></li>
+            <li><a href="/fudosan-kaitori/">金沢市の不動産買取</a></li>
+            {!kaitori && <li><a href="/kaitori/">仲介と当社買取の違い</a></li>}
             <li><a href="/guide/">状況別の売却ガイド</a></li>
             <li><a href="/faq/">よくあるご質問</a></li>
             <li><a href="/contact/">ご相談・査定フォーム</a></li>
@@ -260,11 +267,11 @@ const siteLd = {
       <p class="note" style="margin-top:16px">© {COMPANY.name}</p>
     </div>
   </footer>
-  <ExitNudge />
+  {!kaitori && <ExitNudge />}
   <div class="sticky-cta" aria-label="ご相談">
     <a class="btn line" href={COMPANY.line} rel="noopener">LINEで相談</a>
     <a class="btn tel" href={COMPANY.telLink}>電話する</a>
-    <a class="btn form" href="/contact/">査定を頼む</a>
+    <a class="btn form" href={kaitori ? '#kaitori-form' : '/contact/'}>{kaitori ? '買取査定' : '査定を頼む'}</a>
   </div>
 </body>
 </html>

@@ -1,0 +1,91 @@
+---
+// 100坪を超える土地・一棟アパート・倉庫の買取（文面のルールは src/lib/kaitori.ts の先頭）
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import KaitoriCta from '../../components/KaitoriCta.astro';
+import KaitoriFlow from '../../components/KaitoriFlow.astro';
+import { COMPANY } from '../../config/site';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
+import { KAITORI_PAGES, KAITORI_AREA_TEXT, KAITORI_NOTE, serviceLd } from '../../lib/kaitori';
+
+const path = '/fudosan-kaitori/hiroi-tochi-apart-souko/';
+const crumbs = [{ name: 'トップ', href: '/' }, { name: '金沢市の不動産買取', href: '/fudosan-kaitori/' }, { name: '100坪を超える土地・一棟アパート・倉庫の買取', href: path }];
+const title = '金沢市の100坪超の土地・一棟アパート・倉庫の買取';
+const desc = `金沢市・石川県内の100坪を超える土地、古い一棟アパート、店舗・倉庫・社宅など、総額の大きい不動産を${COMPANY.name}が自社の資金で直接買い取ります。複数の物件の一括もご相談いただけます。法人・地主の方へ。買取の可否と価格は、査定・物件確認のうえでご提示します。`;
+
+const targets = [
+  { name: '広い土地（100坪以上）', note: '宅地、駐車場、使っていない土地、古い建物が建っている土地' },
+  { name: '一棟アパート・収益物件', note: '築年数の古いアパート、空室のあるアパート、入居者がいる状態（賃貸中）の物件' },
+  { name: '店舗・倉庫・社宅', note: '使っていない倉庫、閉めた店舗、社宅や寮、事務所' },
+  { name: '複数の物件', note: '相続でまとまった土地・建物、法人が持っている使っていない不動産の一括' },
+];
+
+const qa = [
+  { q: '金沢市で、100坪を超える土地を買い取ってもらえますか？', a: `はい、ご相談いただけます。${COMPANY.name}は、100坪を超える土地や総額の大きい不動産も、自社での買取を検討します。買取の可否と価格は、査定・物件確認のうえでご提示します。` },
+  { q: '古い一棟アパートは、買い取ってもらえますか？', a: 'ご相談いただけます。築年数の古いアパートや、空室のあるアパートも、建物の状態と立地を確認したうえで、買取の可否と価格をご提示します。' },
+  { q: '入居者がいるアパートは、そのまま売れますか？', a: '入居者がいる状態（賃貸中）のままでご相談いただけます。家賃と入居の状況が分かる資料があると、査定が早く進みます。' },
+  { q: '倉庫や店舗の中に、物が残っています。', a: '現状のままで査定します。残っている物の処分は、当社が手配できます。費用の負担は、量と内容を確認し、査定のうえでご説明します。' },
+  { q: '複数の物件を、まとめて相談できますか？', a: 'はい。相続や事業の整理で土地・建物が複数ある場合も、まとめてご相談いただけます。' },
+  { q: '法人が所有している不動産も対象ですか？', a: '対象です。法人が所有する土地・社宅・倉庫・店舗などもご相談いただけます。ご相談の内容は秘密厳守で取り扱います。' },
+  { q: '対応しているエリアはどこですか？', a: `${KAITORI_AREA_TEXT}です。` },
+];
+const others = KAITORI_PAGES.filter((p) => p.href !== path);
+---
+<Base title={title} description={desc} path={path} kaitori jsonLd={[breadcrumbLd(crumbs), serviceLd('広い土地・一棟アパート・倉庫の買取（金沢市・石川県）', desc, path), faqLd(qa)]}>
+  <Breadcrumb items={crumbs} />
+  <h1>金沢市の100坪を超える土地・一棟アパート・倉庫の買取</h1>
+  <div class="aside-photo"><img src="/img/kanazawa-city.jpg" alt="" loading="lazy" /><small>写真はイメージです</small></div>
+  <p class="answer">金沢市・石川県内の100坪を超える土地、古い一棟アパート、店舗・倉庫・社宅などは、{COMPANY.name}が自社の資金で直接買い取っています。総額の大きい不動産や、複数の物件をまとめてのご相談もお受けします。</p>
+  <p class="lead">法人・地主の方からのご相談をお受けしています。買取の可否と価格は、査定・物件確認のうえでご提示します。査定は無料、ご相談の内容は秘密厳守で取り扱います。</p>
+
+  <h2 style="clear:both">買い取っている不動産</h2>
+  <div class="table-wrap k-table">
+    <table>
+      <thead><tr><th>種類</th><th>たとえば</th></tr></thead>
+      <tbody>
+        {targets.map((t) => <tr><th>{t.name}</th><td>{t.note}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">農地・山林・市街化調整区域の土地もご相談いただけます。対応エリアは、{KAITORI_AREA_TEXT}です。</p>
+
+  <h2>大きな不動産を、自社で買い取っています</h2>
+  <div class="prose">
+    <p>{COMPANY.name}は、創業1989年。金沢で30年以上、自社の資金で不動産を買い取り、直して、売るところまでを自社で行ってきました。</p>
+    <p>広い土地は区画を分けて住宅用地にする、古い建物は直して再生する、といった形で、買い取ったあとの活用まで自社で行っています。広さや総額の大きさにかかわらず、現地を確認したうえで、買い取れるかどうかを判断します。</p>
+    <p>代表が現場を見て判断します。弁護士・税理士・司法書士とも連携しています。</p>
+  </div>
+
+  <h2>法人・地主の方へ</h2>
+  <ul class="prose">
+    <li>ネット掲載・看板なしで進めます。取引先や近隣に知られにくい形で売却できます</li>
+    <li>引渡し日は、決算や相続の予定に合わせて決められます</li>
+    <li>建物の解体、残っている物の処分は、当社が手配します（費用の負担は査定のうえでご説明します）</li>
+    <li>入居者がいるアパートや、貸している店舗・倉庫は、賃貸中のままご相談いただけます</li>
+  </ul>
+
+  <h2>ご相談のときに分かると、査定が早く進むもの</h2>
+  <ul class="prose">
+    <li>物件の所在地（町名・番地、分かれば地番）と、おおよその面積</li>
+    <li>固定資産税の納税通知書（課税明細書）</li>
+    <li>アパート・貸店舗の場合：家賃と入居の状況が分かる資料</li>
+    <li>建物の図面、測量図（お手元にあれば）</li>
+  </ul>
+  <p class="small">金沢市の土地の取引価格は、<a href="/kanazawa/">町名別に公開しています</a>。</p>
+
+  <h2>買取までの流れ</h2>
+  <KaitoriFlow />
+
+  <h2>広い土地・アパート・倉庫の買取について、よくあるご質問</h2>
+  <div class="faq">
+    {qa.map(({ q, a }) => <details open><summary>{q}</summary><p>{a}</p></details>)}
+  </div>
+
+  <h2>あわせてご覧ください</h2>
+  <div class="chips">
+    {others.map((p) => <a href={p.href}>{p.name}</a>)}
+  </div>
+
+  <KaitoriCta heading="広い土地・アパート・倉庫の売却をお考えの方へ" />
+  <p class="note">※{KAITORI_NOTE}</p>
+</Base>

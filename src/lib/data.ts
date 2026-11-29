@@ -37,8 +37,11 @@ export function textFor(id: string) {
 
 // 実績記録（data/results.json）
 import resultsRaw from '../../data/results.json';
-export type ResultItem = { date: string; city: string; type: string; kind: '買取' | '仲介'; note: string };
+// town は町名（丁目・番地は書かない）。省いてもよい
+export type ResultItem = { date: string; city: string; town?: string; type: string; kind: '買取' | '仲介'; note: string };
 export const results = (resultsRaw as { items: ResultItem[] }).items ?? [];
+// 実績の年月の表示（例: 2024-05-01 → 2024年5月）
+export const ym = (d: string) => `${Number(d.slice(0, 4))}年${Number(d.slice(5, 7))}月`;
 
 // 表示用フォーマット
 export const yen = (man?: number | null) => (man == null ? '—' : man >= 10000 ? `${(man / 10000).toFixed(man % 10000 === 0 ? 0 : 1)}億円` : `${man.toLocaleString('ja-JP')}万円`);

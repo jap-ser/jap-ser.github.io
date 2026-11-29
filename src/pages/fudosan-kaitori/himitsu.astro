@@ -1,0 +1,86 @@
+---
+// 近所に知られずに家・土地を売りたい方の買取（文面のルールは src/lib/kaitori.ts の先頭）
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import KaitoriCta from '../../components/KaitoriCta.astro';
+import KaitoriFlow from '../../components/KaitoriFlow.astro';
+import { COMPANY } from '../../config/site';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
+import { KAITORI_PAGES, KAITORI_AREA_TEXT, KAITORI_NOTE, serviceLd } from '../../lib/kaitori';
+
+const path = '/fudosan-kaitori/himitsu/';
+const crumbs = [{ name: 'トップ', href: '/' }, { name: '金沢市の不動産買取', href: '/fudosan-kaitori/' }, { name: '近所に知られずに家・土地を売りたい方の買取', href: path }];
+const title = '金沢で近所に知られずに家・土地を売る｜掲載・看板なしの直接買取';
+const desc = `近所や親戚に知られずに家や土地を売りたい方へ。${COMPANY.name}が直接買い取るため、ネット掲載・現地の看板・内覧がありません。秘密厳守・査定無料。金沢市を中心に石川県内。買取の可否と価格は、査定・物件確認のうえでご提示します。`;
+
+const reasons = [
+  { t: 'インターネットに載せません', d: '売却にあたって、不動産の情報サイトや当社のホームページに物件を掲載しません。' },
+  { t: '現地に看板を立てません', d: '売り物件の看板や、のぼりを立てません。' },
+  { t: '内覧がありません', d: '見学の方が何組も出入りすることがありません。当社の現地確認は、一度の訪問で行います。' },
+];
+
+const qa = [
+  { q: '金沢で、近所に知られずに家や土地を売ることはできますか？', a: `${COMPANY.name}が直接買い取る場合は、インターネットへの掲載、現地の看板、内覧がないため、周囲に知られにくい形で売却できます。ご相談の内容は秘密厳守で取り扱います。買取の可否と価格は、査定・物件確認のうえでご提示します。` },
+  { q: '査定のとき、近所に気づかれませんか？', a: '現地の確認は、一度の訪問で行います。訪問の日時は、ご都合に合わせて決めます。' },
+  { q: '連絡の方法は選べますか？', a: `LINE・電話・メールから、ご希望の方法を選んでいただけます。ご連絡は営業時間内（${COMPANY.hours}）に行います。` },
+  { q: 'まだ住んでいます。売却が決まったら、すぐに引っ越さないといけませんか？', a: 'いいえ。引渡し日は、ご都合に合わせて調整します。次のお住まいが決まるまで住み続ける形もご相談いただけます。' },
+  { q: '売却のあとで、周囲に分かることはありますか？', a: '引渡しのあとは、登記簿の所有者が当社に変わります。また、境界の確認が必要な土地では、隣地の方に立会いをお願いすることがあります。その場合は、事前に進め方をご相談します。' },
+  { q: '相談した内容が、外に出ることはありませんか？', a: 'ご相談の内容は秘密厳守で取り扱います。お送りいただいた情報は、査定とご相談への回答にのみ使い、第三者に提供しません。' },
+];
+const others = KAITORI_PAGES.filter((p) => p.href !== path);
+---
+<Base title={title} description={desc} path={path} kaitori jsonLd={[breadcrumbLd(crumbs), serviceLd('近所に知られずに売りたい方の不動産買取（金沢市・石川県）', desc, path), faqLd(qa)]}>
+  <Breadcrumb items={crumbs} />
+  <h1>金沢で、近所に知られずに家・土地を売りたい方へ</h1>
+  <div class="aside-photo"><img src="/img/kanazawa-street.jpg" alt="" loading="lazy" /><small>写真はイメージです</small></div>
+  <p class="answer">近所や親戚に知られずに家や土地を売りたい場合は、不動産会社が直接買い取る方法が向いています。{COMPANY.name}が買い取る場合、インターネットへの掲載、現地の看板、内覧はありません。</p>
+  <p class="lead">ご相談の内容は秘密厳守で取り扱います。買取の可否と価格は、査定・物件確認のうえでご提示します。査定は無料です。</p>
+
+  <h2 style="clear:both">周囲に知られにくい3つの理由</h2>
+  <div class="grid k-feat">
+    {reasons.map((r) => <div class="card"><h3>{r.t}</h3><p>{r.d}</p></div>)}
+  </div>
+
+  <h2>ご相談から引渡しまで、気をつけていること</h2>
+  <ul class="prose">
+    <li>連絡の方法は、LINE・電話・メールから選んでいただけます</li>
+    <li>現地の確認は一度の訪問で行い、日時はご都合に合わせます</li>
+    <li>お送りいただいた情報は、査定とご相談への回答にのみ使い、第三者に提供しません</li>
+    <li>引渡し日は、ご希望に合わせて決めます。住みながらのご相談もお受けします</li>
+  </ul>
+
+  <h2>事前に知っておいていただきたいこと</h2>
+  <div class="prose">
+    <p>知られにくい形で進めますが、次の点は避けられません。あとで驚かれないよう、先にお伝えします。</p>
+    <ul>
+      <li>引渡しのあとは、登記簿の所有者が当社に変わります。登記簿は、手数料を払えば誰でも見ることができます</li>
+      <li>境界の確認が必要な土地では、隣地の方に立会いをお願いすることがあります。その場合は、事前に進め方をご相談します</li>
+      <li>引渡しのあと、当社が片付けや解体の工事を行うときは、近隣の方へご挨拶をします</li>
+      <li>引渡しのあと、当社がその不動産を販売するときは、広告や看板を出すことがあります。前の所有者のお名前が出ることはありません</li>
+    </ul>
+  </div>
+
+  <h2>買い取っている不動産と対応エリア</h2>
+  <p>土地・戸建・空き家・古家付きの土地・一棟アパート・店舗・倉庫などを買い取っています。対応エリアは、{KAITORI_AREA_TEXT}です。くわしくは<a href="/fudosan-kaitori/">金沢市の不動産買取</a>をご覧ください。</p>
+
+  <h2>買取までの流れ</h2>
+  <KaitoriFlow />
+
+  <h2>近所に知られずに売ることについて、よくあるご質問</h2>
+  <div class="faq">
+    {qa.map(({ q, a }) => <details open><summary>{q}</summary><p>{a}</p></details>)}
+  </div>
+
+  <h2>あわせてご覧ください</h2>
+  <div class="chips">
+    {others.map((p) => <a href={p.href}>{p.name}</a>)}
+  </div>
+
+  <KaitoriCta heading="周囲に知られずに売却をお考えの方へ" />
+  <p class="note">※{KAITORI_NOTE}</p>
+</Base>
+
+<style>
+  .k-feat .card p { margin: 0; font-size: .92rem; }
+  .k-feat .card h3 { line-height: 1.5; }
+</style>

@@ -1,0 +1,36 @@
+---
+// 買取の専用ページ用の相談ブロック。買取の話に絞る（CtaBlock と違い、仲介との比較は出さない）
+import { COMPANY } from '../config/site';
+import LeadForm from './LeadForm.astro';
+
+interface Props { heading?: string }
+const { heading = '売却をお考えの方へ。当社が直接買い取ります' } = Astro.props;
+---
+<section class="cta" id="kaitori-soudan">
+  <div class="cta-grid">
+    <div>
+      <span class="eyebrow">査定無料・秘密厳守</span>
+      <h2>{heading}</h2>
+      <p>物件の所在地（町名・番地）と種類をお知らせください。現地を確認のうえ、買取の可否と価格をご提示します。</p>
+      <ul class="k-points">
+        <li>現状のまま。片付け・内覧・リフォームは不要です</li>
+        <li>ネット掲載・看板なしで進めます</li>
+        <li>引渡し日は、ご希望に合わせて決めます</li>
+      </ul>
+      <div class="btns">
+        <a class="btn line" href={COMPANY.line} rel="noopener">LINEで相談する</a>
+        <a class="btn tel" href={COMPANY.telLink}>電話で相談（{COMPANY.tel}）</a>
+      </div>
+      <p class="note">{COMPANY.name}｜{COMPANY.address}｜営業時間：{COMPANY.hours}｜宅地建物取引業 {COMPANY.license}</p>
+    </div>
+    <div id="kaitori-form">
+      <LeadForm kaitori title="買取査定のご依頼（無料）" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .k-points { margin: 8px 0 12px; padding-left: 1.2em; font-size: .95rem; }
+  .k-points li { margin: 2px 0; }
+  #kaitori-form { scroll-margin-top: 110px; }
+</style>
