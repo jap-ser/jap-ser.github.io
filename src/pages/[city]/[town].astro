@@ -7,6 +7,7 @@ import CtaBlock from '../../components/CtaBlock.astro';
 import { CITIES, DATA_SOURCE } from '../../config/site';
 import { agg, townsWithPage, relatedTowns, textFor, tsubo, yen, sqm, pct } from '../../lib/data';
 import { breadcrumbLd } from '../../lib/seo';
+import { townNote } from '../../lib/town-notes';
 
 export function getStaticPaths() {
   const out: { params: { city: string; town: string } }[] = [];
@@ -22,6 +23,7 @@ const c = agg.cities[city as keyof typeof agg.cities];
 const t = Object.values(c.towns).find((x) => x.slug === town)!;
 const s = t.summary;
 const text = textFor(`${c.key}_${t.slug}`);
+const note = townNote(`${c.key}_${t.slug}`); // その町ならではの手書きの説明（src/lib/town-notes.ts。無い町は出ない）
 const related = relatedTowns(c, t);
 const title = `${c.name}${t.name}の不動産相場（土地・戸建・マンション）`;
 const parts: string[] = [];
@@ -61,6 +63,13 @@ const latestQ = t.quarterly?.filter((q) => q.land.count + q.house.count + q.cond
 
   {t.quarterly && <TrendChart rows={t.quarterly} title={`${t.name}の四半期推移（直近3年）`} />}
   {latestQ && <p class="note">直近で取引があった期：{latestQ.label}（{latestQ.land.count + latestQ.house.count + latestQ.condo.count}件）</p>}
+
+  {note && (
+    <section class="prose">
+      <h2>{t.name}はどんな町か</h2>
+      {note.map((p) => <p>{p}</p>)}
+    </section>
+  )}
 
   {text ? (
     <section class="prose">
