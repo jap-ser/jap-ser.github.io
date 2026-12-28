@@ -4,7 +4,7 @@
 import type { CityKey } from '../config/site';
 
 export const GUIDE_GROUPS: { key: string; name: string; lead: string; ids: string[] }[] = [
-  { key: 'souzoku', name: '相続・空き家・実家', lead: '名義の変更、片付け、空き家の管理から売却まで', ids: ['souzoku', 'jikka-jimai', 'akiya', 'enpou', 'shisetsu', 'kyouyuu-meigi', 'souzoku-houki', 'akiya-fuyu'] },
+  { key: 'souzoku', name: '相続・空き家・実家', lead: '名義の変更、片付け、空き家の管理から売却まで', ids: ['souzoku', 'souzoku-touki-kigen', 'akiya-koujo-kaisei', 'jikka-jimai', 'akiya', 'enpou', 'shisetsu', 'kyouyuu-meigi', 'souzoku-houki', 'akiya-fuyu'] },
   { key: 'ie', name: '家・マンションを売る', lead: '売り時、流れ、リフォーム、売れないときの見直し', ids: ['kanazawa-ie-uru', 'mansion-baikyaku', 'ie-uridoki', 'ie-urenai', 'baikyaku-mae-reform', 'sumikae', 'rikon', 'chintai-chu', 'jiko-bukken'] },
   { key: 'tochi', name: '土地を売る', lead: '相場の見方、古家付き、境界、道、農地や調整区域', ids: ['kanazawa-tochi-uru', 'furuie', 'kyoukai-sokuryou', 'tochi-bunkatsu', 'saikenchiku-fuka', 'shigaika-chousei', 'nouchi', 'urenai-tochi', 'akitenpo'] },
   { key: 'okane', name: '費用・税金・ローン', lead: '手取りの考え方、確定申告、返済が残っているとき', ids: ['hiyou-zeikin', 'loan-zandaka', 'nini-baikyaku', 'kakutei-shinkoku'] },
@@ -34,6 +34,8 @@ export const GUIDE_DATA: Record<string, GuideTable[]> = {
   akiya: [{ city: 'kanazawa', axis: 'houseAge' }],
   souzoku: [{ city: 'kanazawa', axis: 'houseAge' }],
   'jikka-jimai': [{ city: 'kanazawa', axis: 'houseAge' }],
+  'akiya-koujo-kaisei': [{ city: 'kanazawa', axis: 'houseAge' }],
+  'nini-baikyaku': [{ city: 'kanazawa', axis: 'houseAge' }],
   'tochi-bunkatsu': [{ city: 'kanazawa', axis: 'size' }],
   'saikenchiku-fuka': [{ city: 'kanazawa', axis: 'road' }],
   'shigaika-chousei': [{ city: 'kanazawa', axis: 'zone' }],
