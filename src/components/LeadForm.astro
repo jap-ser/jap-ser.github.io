@@ -133,6 +133,15 @@ const WHEN = ['未定', '年内（12月まで）', '3か月以内', '半年以�
     try { (window as any).gtag?.('event', name, { page: location.pathname, ...params }); } catch {}
   }
 
+  // 営業DMよけ（2026-12-28 康太さん承認）: 開いた時刻・送った時刻・照合用の文字を一緒に送り、受付（Apps Script）が確かめる
+  // 計算は受付側 kaitori-lp/form-endpoint/Code.gs の mark_ と同じにする（片方だけ変えるとお客様の送信も止まる）
+  const OPENED = Date.now();
+  function mark(t: number, s: number) {
+    let h = 7;
+    for (const c of `${t}.${s}.js-satei-form`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return h.toString(36);
+  }
+
   // 全フォーム共通の送信処理（Astroはこのscriptをページ内で1回だけ実行する）
   const forms = document.querySelectorAll<HTMLElement>('.lead-form');
   forms.forEach((wrap) => {
@@ -171,6 +180,8 @@ const WHEN = ['未定', '年内（12月まで）', '3か月以内', '半年以�
         const ref = sessionStorage.getItem('js_ref') || '';
         if (ref) data['備考'] = (data['備考'] ? data['備考'] + '\n' : '') + '[流入] ' + ref;
       } catch {}
+      const sentAt = Date.now();
+      data['_t'] = String(OPENED); data['_s'] = String(sentAt); data['_k'] = mark(OPENED, sentAt);
       const btn = form.querySelector<HTMLButtonElement>('.lf-submit')!;
       btn.disabled = true; btn.textContent = '送信中…';
       try {
