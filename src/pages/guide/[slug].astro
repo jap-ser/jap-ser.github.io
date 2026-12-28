@@ -3,7 +3,10 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
-import { breadcrumbLd, faqLd } from '../../lib/seo';
+import GuideData from '../../components/GuideData.astro';
+import AuthorBox from '../../components/AuthorBox.astro';
+import { articleLd, breadcrumbLd, faqLd } from '../../lib/seo';
+import { GUIDE_DATA, relatedGuides } from '../../lib/guide-map';
 
 export async function getStaticPaths() {
   const guides = await getCollection('guide');
@@ -11,21 +14,28 @@ export async function getStaticPaths() {
 }
 const { g } = Astro.props;
 const { Content } = await render(g);
-const crumbs = [{ name: 'トップ', href: '/' }, { name: '状況別ガイド', href: '/guide/' }, { name: g.data.title, href: `/guide/${g.id}/` }];
-const others = (await getCollection('guide')).filter((x) => x.id !== g.id).sort((a, b) => a.data.order - b.data.order).slice(0, 6);
+const path = `/guide/${g.id}/`;
+const crumbs = [{ name: 'トップ', href: '/' }, { name: '売却ガイド', href: '/guide/' }, { name: g.data.title, href: path }];
+const all = await getCollection('guide');
+const byId = new Map(all.filter((x) => x.data.reviewed).map((x) => [x.id, x]));
+const others = relatedGuides(g.id, (id) => byId.has(id)).map((id) => byId.get(id)!);
+const tables = GUIDE_DATA[g.id];
 // 本文の「**Q. 質問**」「A. 回答」の組を FAQPage 構造化データにする（リンクや強調記号は外す）
 const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*/g, '').trim();
 const qa = [...(g.body ?? '').matchAll(/\*\*Q\.\s*([^\n]+?)\*\*\s*\r?\nA\.\s*([^\n]+)/g)].map((m) => ({ q: plain(m[1]), a: plain(m[2]) }));
-const jsonLd = qa.length ? [breadcrumbLd(crumbs), faqLd(qa)] : [breadcrumbLd(crumbs)];
+const jsonLd = [breadcrumbLd(crumbs), articleLd({ title: g.data.title, description: g.data.description, path, updated: g.data.updated }), ...(qa.length ? [faqLd(qa)] : [])];
 ---
-<Base title={g.data.title} description={g.data.description} path={`/guide/${g.id}/`} jsonLd={jsonLd} noindex={!g.data.reviewed}>
+<Base title={g.data.title} description={g.data.description} path={path} suffix="ジャパンサービス" jsonLd={jsonLd} noindex={!g.data.reviewed}>
   <Breadcrumb items={crumbs} />
   <article class="prose">
     <h1>{g.data.title}</h1>
     <p class="note">更新日：{g.data.updated}　執筆：有限会社ジャパンサービス</p>
     <Content />
   </article>
+  {tables && <GuideData tables={tables} />}
+  <AuthorBox />
   <CtaBlock areaName="金沢・石川" />
-  <h2>関連するガイド</h2>
+  <h2>あわせて読みたいガイド</h2>
   <div class="chips">{others.map((o) => <a href={`/guide/${o.id}/`}>{o.data.title}</a>)}</div>
+  <p class="small" style="margin-top:14px"><a href="/kanazawa/">金沢市の町名別の相場</a>　<a href="/guide/">売却ガイドの一覧</a></p>
 </Base>

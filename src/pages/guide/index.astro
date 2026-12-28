@@ -4,22 +4,33 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import { breadcrumbLd } from '../../lib/seo';
-const guides = (await getCollection('guide')).sort((a, b) => a.data.order - b.data.order);
-const crumbs = [{ name: 'トップ', href: '/' }, { name: '状況別ガイド', href: '/guide/' }];
-const desc = '相続・空き家・住み替え・離婚・ローン残債・遠方・施設入所など、事情別に不動産売却の進め方をまとめたガイド。金沢市の地元不動産会社が実務の順番で解説します。';
+import { GUIDE_GROUPS, groupOf } from '../../lib/guide-map';
+const guides = (await getCollection('guide')).filter((g) => g.data.reviewed).sort((a, b) => a.data.order - b.data.order);
+const byId = new Map(guides.map((g) => [g.id, g]));
+const rest = guides.filter((g) => !groupOf(g.id));
+const groups = [...GUIDE_GROUPS.map((x) => ({ ...x, items: x.ids.map((id) => byId.get(id)!).filter(Boolean) })), ...(rest.length ? [{ key: 'other', name: 'そのほか', lead: '', items: rest }] : [])];
+const crumbs = [{ name: 'トップ', href: '/' }, { name: '売却ガイド', href: '/guide/' }];
+const desc = `金沢市・石川県で不動産を売る方のためのガイド${guides.length}本。相続・空き家、家・マンション、土地、費用と税金、査定と会社選びに分けて、地元の不動産会社が実務の順番でまとめました。`;
 ---
-<Base title="状況別 売却ガイド" description={desc} path="/guide/" jsonLd={[breadcrumbLd(crumbs)]}>
+<Base title="金沢・石川の不動産売却ガイド（事情別・物件別）" description={desc} path="/guide/" suffix="ジャパンサービス" jsonLd={[breadcrumbLd(crumbs)]}>
   <Breadcrumb items={crumbs} />
-  <h1>状況別 売却ガイド</h1>
+  <h1>金沢・石川の不動産売却ガイド</h1>
   <div class="aside-photo"><img src="/img/person-outdoor.jpg" alt="" loading="lazy" /><small>写真はイメージです</small></div>
-  <p class="lead">「何から手を付ければいいか」を事情別にまとめました。どのガイドも、最後は相場を見て仲介と買取のどちらが合うかを一緒に考える、という流れになっています。</p>
-  <div class="grid">
-    {guides.map((g) => (
-      <div class="card">
-        <h3><a href={`/guide/${g.id}/`}>{g.data.title}</a></h3>
-        <div class="kv">{g.data.description}</div>
+  <p class="lead">「何から手を付ければいいか」を、事情別・物件別にまとめました。読む順番に迷ったら、<a href="/guide/kanazawa-ie-uru/">家を売るときの流れ</a>か<a href="/guide/kanazawa-tochi-uru/">土地を売りたいときの最初の一歩</a>からどうぞ。</p>
+  <div class="chips">{groups.map((x) => <a href={`#${x.key}`}>{x.name}</a>)}</div>
+  {groups.map((x) => (
+    <>
+      <h2 id={x.key}>{x.name}</h2>
+      {x.lead && <p class="small muted">{x.lead}</p>}
+      <div class="grid">
+        {x.items.map((g) => (
+          <div class="card">
+            <h3><a href={`/guide/${g.id}/`}>{g.data.title}</a></h3>
+            <div class="kv">{g.data.description}</div>
+          </div>
+        ))}
       </div>
-    ))}
-  </div>
+    </>
+  ))}
   <CtaBlock areaName="金沢・石川" />
 </Base>

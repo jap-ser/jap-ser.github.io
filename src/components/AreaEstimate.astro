@@ -1,0 +1,29 @@
+---
+// 広さ別の売却価格の目安。土地の坪単価の中間帯（下から25%〜75%）× 坪数。取引が5件以上あるときだけ出す
+import type { Stats } from '../lib/data';
+import { yen } from '../lib/data';
+interface Props { stats: Stats; name: string; sizes?: number[] }
+const { stats, name, sizes = [30, 40, 50, 60, 80, 100] } = Astro.props;
+const r10 = (v: number) => Math.round(v / 10) * 10;
+const ok = stats.count >= 5 && stats.p25Tsubo != null && stats.p75Tsubo != null && stats.medianTsubo != null;
+---
+{ok && (
+  <>
+    <div class="table-wrap tight">
+      <table>
+        <thead><tr><th>土地の広さ</th><th class="num">低め</th><th class="num">真ん中</th><th class="num">高め</th></tr></thead>
+        <tbody>
+          {sizes.map((s) => (
+            <tr>
+              <th scope="row">{s}坪<span class="cnt">（約{Math.round(s * 3.30579)}㎡）</span></th>
+              <td class="num">{yen(r10(stats.p25Tsubo! * s))}</td>
+              <td class="num"><b>{yen(r10(stats.medianTsubo! * s))}</b></td>
+              <td class="num">{yen(r10(stats.p75Tsubo! * s))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">{name}の直近3年の土地取引{stats.count.toLocaleString('ja-JP')}件の坪単価（下から25%の{stats.p25Tsubo}万円、中央値{stats.medianTsubo}万円、75%の{stats.p75Tsubo}万円）に坪数を掛けた計算上の目安です。建物の価格や解体費は含みません。実際の査定は、形・前の道の幅・高低差・境界などで変わります。</p>
+  </>
+)}

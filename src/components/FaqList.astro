@@ -1,0 +1,8 @@
+---
+// よくある質問（ページ内）。同じ内容を faqLd() で構造化データにも入れること
+interface Props { items: { q: string; a: string }[] }
+const { items } = Astro.props;
+---
+<div class="faq">
+  {items.map(({ q, a }, i) => <details open={i === 0}><summary>{q}</summary><p>{a}</p></details>)}
+</div>

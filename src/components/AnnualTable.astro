@@ -1,0 +1,32 @@
+---
+// 年ごとの推移（件数と中央値）。土地・マンション＝坪単価、戸建＝価格
+import type { TypeKey } from '../config/site';
+import { yearLabel } from '../lib/insight';
+import { yen, tsubo } from '../lib/data';
+
+type Row = [number, number, number | null]; // 年, 件数, 値
+interface Props { data: Partial<Record<TypeKey, Row[]>>; note?: string }
+const { data, note } = Astro.props;
+const types = (['land', 'house', 'condo'] as TypeKey[]).filter((t) => data[t]?.some((r) => r[1] > 0));
+const label = { land: '土地 坪単価', house: '戸建 価格', condo: 'マンション 坪単価' };
+const years = data[types[0]]?.map((r) => r[0]) ?? [];
+const cell = (t: TypeKey, i: number) => { const r = data[t]![i]; return { n: r[1], v: r[2] == null ? null : t === 'house' ? yen(r[2]) : tsubo(r[2]) }; };
+---
+{types.length > 0 && (
+  <>
+    <div class="table-wrap tight">
+      <table>
+        <thead><tr><th>取引の年</th>{types.map((t) => <th class="num">{label[t]}</th>)}</tr></thead>
+        <tbody>
+          {years.map((y, i) => (
+            <tr>
+              <th scope="row">{yearLabel(y)}</th>
+              {types.map((t) => { const c = cell(t, i); return <td class="num">{c.v ?? <span class="muted">—</span>} <span class="cnt">（{c.n}件）</span></td>; })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    {note && <p class="note">{note}</p>}
+  </>
+)}

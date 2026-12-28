@@ -1,0 +1,30 @@
+---
+// 近くの町との比較。隣り合う町は地図データから（data/geo.json）
+import type { Town } from '../lib/data';
+import { tsubo, yen } from '../lib/data';
+import type { CityKey } from '../config/site';
+interface Props { city: CityKey; self: Town; rows: { town: Town; km: number | null; next: boolean }[] }
+const { city, self, rows } = Astro.props;
+const land = (t: Town) => (t.summary.land.y3.count >= 3 ? t.summary.land.y3 : null);
+const house = (t: Town) => (t.summary.house.y3.count >= 3 ? t.summary.house.y3 : null);
+const condo = (t: Town) => (t.summary.condo.y3.count >= 3 ? t.summary.condo.y3 : null);
+const all = [{ town: self, km: 0, next: false }, ...rows];
+const hasCondo = all.some((r) => condo(r.town));
+---
+<div class="table-wrap tight">
+  <table>
+    <thead><tr><th>町名</th><th class="num">土地 坪単価</th><th class="num">戸建 価格</th>{hasCondo && <th class="num">マンション 坪単価</th>}</tr></thead>
+    <tbody>
+      {all.map((r) => { const l = land(r.town), h = house(r.town), m = condo(r.town), me = r.town.slug === self.slug; return (
+        <tr class:list={[{ me }]}>
+          <th scope="row" style="white-space:normal">{me ? <>{r.town.name}<span class="cnt">（このページ）</span></> : <><a href={`/${city}/${r.town.slug}/`}>{r.town.name}</a><span class="cnt">{r.next ? '（隣）' : r.km != null ? `（約${r.km}km）` : ''}</span></>}</th>
+          <td class="num">{l ? <>{tsubo(l.medianTsubo)}<span class="cnt">（{l.count}件）</span></> : <span class="muted">—</span>}</td>
+          <td class="num">{h ? <>{yen(h.medianPrice)}<span class="cnt">（{h.count}件）</span></> : <span class="muted">—</span>}</td>
+          {hasCondo && <td class="num">{m ? <>{tsubo(m.medianTsubo)}<span class="cnt">（{m.count}件）</span></> : <span class="muted">—</span>}</td>}
+        </tr>
+      ); })}
+    </tbody>
+  </table>
+</div>
+<p class="note">直近3年の中央値。3件未満の区分は「—」にしています。</p>
+<style>.me th, .me td { background: var(--mist); }</style>

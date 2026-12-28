@@ -1,0 +1,13 @@
+---
+// このページを作っている会社の案内（誰が書いているかを示す）。会社情報は site.ts の値だけを使う
+import { COMPANY } from '../config/site';
+---
+<aside class="author">
+  <b>このページを作っている会社</b>
+  <p>{COMPANY.name}（宅地建物取引業 {COMPANY.license}）。{COMPANY.founded}設立。{COMPANY.address}で、不動産の売買・自社での買取と再販・賃貸管理をしています。<a href="/company/">会社概要・代表紹介</a></p>
+</aside>
+<style>
+  .author { border: 1px solid var(--rule); border-left: 4px solid var(--brand); border-radius: 10px; padding: 14px 18px; margin: 32px 0; font-size: .9rem; }
+  .author b { color: var(--ink); }
+  .author p { margin: 4px 0 0; }
+</style>

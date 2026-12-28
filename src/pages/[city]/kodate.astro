@@ -1,0 +1,8 @@
+---
+// 戸建の相場ページ。中身は components/TypePage.astro、作る市町は lib/insight.ts の TYPE_PAGES
+import TypePage from '../../components/TypePage.astro';
+import { TYPE_PAGES } from '../../lib/insight';
+import type { CityKey } from '../../config/site';
+export const getStaticPaths = () => TYPE_PAGES.filter((p) => p.type === 'house').map((p) => ({ params: { city: p.city } }));
+---
+<TypePage city={Astro.params.city as CityKey} type="house" />

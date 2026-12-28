@@ -1,0 +1,18 @@
+---
+// 不動産を売るときの流れ（トップ・市町のページで共通）。期間は断定しない（HANDOVER 5章）
+---
+<ol class="steps">
+  <li><b>物件の情報を確かめる</b><span>固定資産税の納税通知書か登記簿で、所在・面積・名義を確認します。名義が亡くなった方のままなら、先に相続登記が必要です。</span></li>
+  <li><b>査定を受ける（無料）</b><span>資料で概算を出す「机上査定」と、現地を見る「訪問査定」があります。<a href="/guide/muryou-satei-mae/">査定の前に知っておくこと</a></span></li>
+  <li><b>売り方を選ぶ</b><span>買主を探す「仲介」と、当社が買い取る「買取」の見込みを並べて比べます。<a href="/kaitori/">仲介と買取の違い</a></span></li>
+  <li><b>売り出し・条件の調整</b><span>仲介は広告と内覧、買取は物件の確認と条件の確認に進みます。</span></li>
+  <li><b>売買契約</b><span>価格・引渡しの時期・残していく物などを書面で決め、手付金を受け取ります。</span></li>
+  <li><b>代金の受け取りと引渡し</b><span>残りの代金の受け取り、ローンの完済、名義の変更、鍵の引渡しを同じ日に行うのが一般的です。<a href="/guide/hiyou-zeikin/">かかる費用と税金</a></span></li>
+</ol>
+<style>
+  .steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .steps li { counter-increment: s; position: relative; border: 1px solid var(--rule); border-radius: 14px; padding: 14px 16px 14px 56px; background: #fff; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  .steps b { display: block; color: var(--ink); }
+  .steps span { font-size: .88rem; color: var(--muted); line-height: 1.7; }
+</style>

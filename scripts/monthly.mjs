@@ -23,6 +23,8 @@ try {
   run('node', ['scripts/fetch.mjs', '--refresh-latest'], { allowFail: true }); // 一部失敗しても手持ちで進む
   // 2) 集計
   run('node', ['scripts/aggregate.mjs']);
+  // 2b) 条件別（道の幅・形・築年数・間取り）と年別の集計
+  run('node', ['scripts/analyze.mjs']);
   // 3) 文章生成（変わった町だけ。利用枠超過なら途中終了 → 次回続きから）
   const gen = run('node', ['scripts/generate-text.mjs'], { allowFail: true });
   if (gen !== 0) log('文章生成が一部未完了です。生成済み分で公開し、次回続きを生成します');
@@ -31,7 +33,7 @@ try {
   const status = spawnSync('git', ['status', '--porcelain', 'data'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
   if (!status) { log('データに変更なし。push しません'); process.exit(0); }
   const after = readJSON(AGG_FILE);
-  run('git', ['add', 'data/aggregated.json', 'data/text']);
+  run('git', ['add', 'data/aggregated.json', 'data/analysis.json', 'data/text']);
   run('git', ['commit', '-m', `data: ${after.generatedAt} 更新（最新期 ${after.latestPeriod}）`]);
   run('git', ['push']);
   log('完了。GitHub Actions がビルド・公開します');

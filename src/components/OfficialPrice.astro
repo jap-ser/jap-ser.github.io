@@ -1,0 +1,35 @@
+---
+// 公的な地価（地価公示＝国・1月1日時点／地価調査＝県・7月1日時点）。数字は data/geo.json から。スマホで読めるように表ではなくカードで並べる
+import type { Official } from '../lib/insight';
+import { perTsubo, kindName, kindDate } from '../lib/insight';
+import { pct } from '../lib/data';
+interface Props { rows: Official[] }
+const { rows } = Astro.props;
+const ten = (o: Official) => { const f = o.hist[0], l = o.hist[o.hist.length - 1]; return f && l && l[0] - f[0] >= 5 ? { from: f[0], pct: ((l[1] - f[1]) / f[1]) * 100 } : null; };
+const lots = (o: Official) => [o.zone, o.bcr && o.far ? `建蔽率${o.bcr}%・容積率${o.far}%` : '', o.road ? `前の道 ${o.road}m` : '', o.area ? `${o.area}㎡` : ''].filter(Boolean).join('／');
+---
+<div class="op">
+  {rows.map((o) => { const t = ten(o); return (
+    <div class="op-card">
+      <b>{o.place}<span>{kindName(o.kind)}・{kindDate(o)}{o.km != null ? `・この町の中心から約${o.km}km` : ''}</span></b>
+      <dl>
+        <div><dt>価格</dt><dd>{perTsubo(o.price)}万円/坪<small>{o.price.toLocaleString('ja-JP')}円/㎡</small></dd></div>
+        <div><dt>前の年から</dt><dd>{o.yoy == null ? '—' : pct(o.yoy)}</dd></div>
+        {t && <div><dt>{t.from}年から</dt><dd>{pct(t.pct)}</dd></div>}
+      </dl>
+      <p>{lots(o)}</p>
+    </div>
+  ); })}
+</div>
+<p class="note">出典：国土交通省 国土数値情報（地価公示・都道府県地価調査）を当社で加工。公的な地価は「標準的な土地」の価格で、建物は含みません。実際の売買価格とは一致しませんが、地域の上がり下がりを見る物差しになります。</p>
+<style>
+  .op { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+  .op-card { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; background: #fff; }
+  .op-card > b { display: block; color: var(--ink); }
+  .op-card > b span { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); }
+  .op-card dl { display: flex; gap: 18px; flex-wrap: wrap; margin: 8px 0 6px; }
+  .op-card dt { font-size: .75rem; color: var(--muted); }
+  .op-card dd { margin: 0; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .op-card dd small { display: block; font-weight: 400; color: var(--muted); }
+  .op-card p { margin: 0; font-size: .8rem; color: var(--muted); line-height: 1.6; }
+</style>

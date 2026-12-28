@@ -1,12 +1,21 @@
 ---
+// 市町のページ。2026-12-28 作り直し: 「◯◯市 不動産売却／査定／相場」で探す人に答えるページにする
+//   （売れた価格 → 条件での違い → 町名ごと → 公的な地価 → 売る流れ → 質問 の順）
 import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import PriceTable from '../../components/PriceTable.astro';
 import TrendChart from '../../components/TrendChart.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
-import { CITIES, DATA_SOURCE } from '../../config/site';
-import { agg, townsWithPage, townsWithoutPage, textFor, tsubo, yen } from '../../lib/data';
-import { breadcrumbLd } from '../../lib/seo';
+import AnnualTable from '../../components/AnnualTable.astro';
+import BandTable from '../../components/BandTable.astro';
+import RankTable from '../../components/RankTable.astro';
+import FaqList from '../../components/FaqList.astro';
+import AuthorBox from '../../components/AuthorBox.astro';
+import SellSteps from '../../components/SellSteps.astro';
+import { CITIES, DATA_SOURCE, type TypeKey } from '../../config/site';
+import { agg, townsWithPage, townsWithoutPage, textFor, tsubo, yen, sqm, pct } from '../../lib/data';
+import { analysisOf, diffText, officialSum, perTsubo, ranking, typePage, RANK_MIN } from '../../lib/insight';
+import { breadcrumbLd, faqLd } from '../../lib/seo';
 import { getCollection } from 'astro:content';
 
 export function getStaticPaths() {
@@ -17,45 +26,117 @@ const c = agg.cities[city as keyof typeof agg.cities];
 const pages = townsWithPage(c);
 const others = townsWithoutPage(c);
 const text = textFor(c.key);
-const title = `${c.name}の不動産相場（土地・戸建・マンション）と売却・買取`;
-const desc = text?.summary ?? `${c.name}の不動産相場を国土交通省の取引データから町名別に集計。土地・戸建・マンションの取引件数と価格・坪単価の中央値、四半期推移を毎月更新。仲介と当社買取の両方をご提案します。`;
+const an = analysisOf(c.key);
+const s = c.summary;
+const main = c.key === 'kanazawa';
+const hasCondo = s.condo.y3.count >= 20;
+const man1 = (v?: number | null) => (v == null ? '—' : v.toLocaleString('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+
+// 金沢市は「町名別の相場」、ほかの市町は「不動産売却・査定」を前に出す（金沢市の売却はトップページが受ける）
+const title = main ? '金沢市の不動産相場｜町名別の坪単価ランキングと売却価格の目安' : `${c.name}の不動産売却・査定｜土地と家の相場、町名別の坪単価`;
+const h1 = main ? '金沢市の不動産の売却相場（町名別の坪単価）' : `${c.name}の不動産売却・査定と、町名別の相場`;
+const answer = `${c.name}で直近3年に売れた価格の中央値は、土地が坪単価${man1(s.land.y3.medianTsubo)}万円（${s.land.y3.count.toLocaleString('ja-JP')}件）、戸建が${yen(s.house.y3.medianPrice)}（${s.house.y3.count.toLocaleString('ja-JP')}件）${hasCondo ? `、マンションが坪単価${man1(s.condo.y3.medianTsubo)}万円（${s.condo.y3.count}件）` : ''}です。`;
+const desc = `${c.name}の土地・戸建${hasCondo ? '・マンション' : ''}が実際にいくらで売れているかを${pages.length}町名ごとに集計。土地は坪${man1(s.land.y3.medianTsubo)}万円、戸建は${yen(s.house.y3.medianPrice)}（直近3年の中央値）。${main ? '坪単価ランキング、築年数や道の幅での差も。' : '売却の流れと、仲介・買取の選び方、無料査定のご案内も。'}`;
 const crumbs = [{ name: 'トップ', href: '/' }, { name: `${c.name}の相場`, href: `/${c.key}/` }];
+
+const annual = Object.fromEntries((['land', 'house', 'condo'] as TypeKey[]).filter((t) => t !== 'condo' || hasCondo).map((t) => [t, an[t].annual.map((r) => [r.year, r.n, t === 'house' ? r.price : r.tsubo])])) as any;
+const landRank = ranking(c, 'land'), houseRank = ranking(c, 'house');
+const off = officialSum(c.key), k = off['公示'], m = off['調査'];
+const pageOf = { land: typePage(c.key, 'land'), house: typePage(c.key, 'house'), condo: typePage(c.key, 'condo') };
+const [r4, r46, r68] = an.land.road;
+const odd = an.land.shape[2];
+const newHouse = an.house.age[0], mid = an.house.age[3], old = an.house.age[5];
+
 // 内部リンク: 市名（「市・町」を除いた部分）がタイトルに入っている状況別ガイドへ市ページからリンクする
 const cityStem = c.name.replace(/[市町村]$/, '');
 const cityGuides = (await getCollection('guide'))
   .filter((g) => g.data.reviewed && g.data.title.includes(cityStem))
   .sort((a, b) => a.data.order - b.data.order);
+
+const top3 = landRank.slice(0, 3).map((r) => `${r.town.name}（坪${man1(r.value)}万円）`).join('、');
+const qa = [
+  { q: `${c.name}の土地の相場はいくらですか？`, a: `直近3年に成立した${s.land.y3.count.toLocaleString('ja-JP')}件の取引では、坪単価の中央値は${man1(s.land.y3.medianTsubo)}万円、下から25%〜75%の中間帯は${s.land.y3.p25Tsubo}〜${s.land.y3.p75Tsubo}万円です。1件あたりの総額は${yen(an.land.p25)}〜${yen(an.land.p75)}が中心で、広さの中央値は${sqm(s.land.y3.medianArea)}です。` },
+  { q: `${c.name}で家を売るといくらになりますか？`, a: `直近3年の戸建${s.house.y3.count.toLocaleString('ja-JP')}件の中央値は${yen(s.house.y3.medianPrice)}です。築年数で大きく変わり、${[newHouse?.price && `築5年以内は${yen(newHouse.price)}`, mid?.price && `築21〜30年は${yen(mid.price)}`, old?.price && `築41年以上は${yen(old.price)}`].filter(Boolean).join('、')}が中央値でした。` },
+  landRank.length >= 5 && { q: `${c.name}で土地の坪単価が高い町はどこですか？`, a: `直近3年で${RANK_MIN}件以上の取引がある${landRank.length}町のうち、坪単価の中央値が高いのは${top3}です。件数が少ない町は1件の取引で順位が動くので、件数もあわせてご覧ください。` },
+  k?.resYoy != null && { q: `${c.name}の地価は上がっていますか？`, a: `国の地価公示（${k.year}年1月1日時点）では、${c.name}の住宅地の平均は前の年から${pct(k.resYoy)}でした（上昇${k.up}地点・横ばい${k.flat}地点・下落${k.down}地点）。${m?.resYoy != null ? `県の地価調査（${m.year}年7月1日時点）の住宅地の平均は${pct(m.resYoy)}です。` : ''}同じ市内でも場所によって動きは違います。` },
+  { q: `${c.name}の物件も査定や買取をお願いできますか？`, a: `はい。${c.name}は当社の対応エリアです。査定は無料で、仲介で売る場合の見込みと、当社が買い取る場合の価格の両方をご説明します。買取の可否と価格は、査定・物件確認のうえで判断します。` },
+].filter(Boolean) as { q: string; a: string }[];
 ---
-<Base title={title} description={desc} path={`/${c.key}/`} jsonLd={[breadcrumbLd(crumbs)]}>
+<Base title={title} description={desc} path={`/${c.key}/`} suffix="ジャパンサービス" jsonLd={[breadcrumbLd(crumbs), faqLd(qa)]}>
   <Breadcrumb items={crumbs} />
-  <h1>{c.name}の不動産相場（土地・戸建・マンション）</h1>
-  <p class="lead">{c.name}全体の取引データを集計した相場と、町名ごとの相場ページの一覧です。最新データ期：{agg.latestPeriodLabel}（{agg.generatedAt}更新）</p>
+  <h1>{h1}</h1>
+  <p class="answer">{answer}</p>
+  <p class="lead">売り出し中の価格ではなく、国土交通省が公表している「実際に売れた価格」を町名ごとに集計しました（{agg.latestPeriodLabel}分まで）。{main ? '' : `${c.name}の土地や家の売却・査定のご相談は、このページの下のフォームか、LINE・お電話で承ります。`}</p>
 
-  <h2>{c.name}全体の相場</h2>
-  <PriceTable summary={c.summary} />
-  <TrendChart rows={c.quarterly} title={`${c.name}の四半期推移（直近3年）`} />
+  <div class="kpi">
+    <div><b>{tsubo(s.land.y3.medianTsubo)}</b><span>土地 坪単価（直近3年 中央値・{s.land.y3.count.toLocaleString('ja-JP')}件）</span></div>
+    <div><b>{yen(s.house.y3.medianPrice)}</b><span>戸建 価格（直近3年 中央値・{s.house.y3.count.toLocaleString('ja-JP')}件）</span></div>
+    {hasCondo
+      ? <div><b>{tsubo(s.condo.y3.medianTsubo)}</b><span>マンション 坪単価（直近3年 中央値・{s.condo.y3.count}件）</span></div>
+      : <div><b>{sqm(s.land.y3.medianArea)}</b><span>売れた土地の広さ（中央値）</span></div>}
+    {k?.resYoy != null && <div><b>{pct(k.resYoy)}</b><span>住宅地の公的な地価 前の年から（{k.year}年 地価公示の平均）</span></div>}
+  </div>
+  {(pageOf.land || pageOf.house || pageOf.condo) && (
+    <div class="chips" style="margin-bottom:8px">
+      {pageOf.land && <a href={pageOf.land}>{c.name}の土地の売却相場 →</a>}
+      {pageOf.house && <a href={pageOf.house}>{c.name}の戸建の売却相場 →</a>}
+      {pageOf.condo && <a href={pageOf.condo}>{c.name}のマンションの売却相場 →</a>}
+    </div>
+  )}
 
+  <h2>{c.name}の土地・家は、条件でどれだけ変わる？</h2>
+  <div class="prose">
+    {r4?.tsubo != null && r68?.tsubo != null && <p>土地は、前の道の幅で坪単価が変わります。{c.name}では、4m未満の道に面した土地は坪{man1(r4.tsubo)}万円、6m以上8m未満は坪{man1(r68.tsubo)}万円でした（直近3年の中央値）。{r4.ratio != null ? `場所の違いを除いて同じ町の中で比べても、4m未満は${diffText(r4.ratio)}傾向です。` : '狭い道は昔からの集落や山あいに多く、場所の違いも含んだ差です。'}{odd?.ratio != null && `三角や旗竿などの整っていない形の土地も、同じ町の中で${diffText(odd.ratio)}傾向でした。`}</p>}
+    {newHouse?.price != null && old?.price != null && <p>戸建は築年数で変わります。築5年以内は{yen(newHouse.price)}、{mid?.price != null && `築21〜30年は${yen(mid.price)}、`}築41年以上は{yen(old.price)}が中央値でした。古くなるほど、建物より土地の価格に近づいていきます。</p>}
+  </div>
+  {!pageOf.land && <><h3>前の道の幅と土地の坪単価</h3><BandTable bands={an.land.road} head="前の道の幅" value="tsubo" ratio /></>}
+  <h3>築年数と戸建の価格</h3>
+  <BandTable bands={an.house.age} head="築年数（売れたとき）" value="price" />
+  <p class="note">直近3年。競売や関係者どうしの取引などを除いた集計です。5件未満の区分は価格を出していません。{pageOf.land && <a href={pageOf.land}>道の幅・形・広さ別の土地の相場はこちら</a>}</p>
+
+  <h2>{c.name}の相場の推移</h2>
+  <AnnualTable data={annual} note="各年に取引された分の中央値です。" />
+  <TrendChart rows={c.quarterly} title={`${c.name}の四半期ごとの取引（直近3年）`} />
+
+  {landRank.length >= 5 && (
+    <>
+      <h2>{c.name}の土地の坪単価が高い町</h2>
+      <RankTable city={c.key} type="land" rows={landRank.slice(0, 10)} />
+      {pageOf.land && <p><a href={pageOf.land}>{landRank.length}町のランキングをすべて見る →</a></p>}
+    </>
+  )}
+
+  {k && (
+    <>
+      <h2>{c.name}の公的な地価（地価公示・地価調査）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>調べ</th><th class="num">住宅地の平均（前の年から）</th><th class="num">上昇・横ばい・下落</th><th class="num">住宅地の真ん中の価格</th></tr></thead>
+          <tbody>
+            {[['国の地価公示', k, '1月1日'], ['県の地価調査', m, '7月1日']].filter((x: any) => x[1]).map(([name, o, d]: any) => (
+              <tr><th scope="row" style="white-space:normal">{name}<span class="muted small" style="font-weight:400">（{o.year}年{d}時点・{o.resN}地点）</span></th><td class="num"><b>{o.resYoy != null ? pct(o.resYoy) : '—'}</b></td><td class="num">{o.up}・{o.flat}・{o.down}地点</td><td class="num">{o.resMedian ? `${perTsubo(o.resMedian)}万円/坪` : '—'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">出典：国土交通省 国土数値情報（地価公示・都道府県地価調査）を当社で加工。変動率は前の年から続いている地点の単純平均です。</p>
+    </>
+  )}
+
+  <h2>{c.name}の相場の詳しい数字</h2>
+  <PriceTable summary={s} />
   {text && (
     <section class="prose">
-      <h2>{c.name}の相場の見方</h2>
+      <h3>数字の見方</h3>
       {text.paragraphs.map((p) => <p>{p}</p>)}
     </section>
   )}
 
-  {cityGuides.length > 0 && (
-    <>
-      <p class="small muted" style="margin-top:20px">{c.name}の売却に関するガイド</p>
-      <ul class="small">
-        {cityGuides.map((g) => <li><a href={`/guide/${g.id}/`}>{g.data.title}</a></li>)}
-      </ul>
-    </>
-  )}
-
-  <h2 id="towns">町名別の相場ページ（{pages.length}町名）</h2>
-  <p class="small muted">直近3年で3件以上の取引がある町名を個別ページにしています。取引件数の多い順。</p>
+  <h2 id="towns">町名別の相場（{pages.length}町名）</h2>
+  <p class="small muted">直近3年で3件以上の取引がある町名を、取引件数の多い順に並べています。町名を押すと、広さ別の目安や近くの町との比較が見られます。</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>町名</th><th class="num">直近3年 件数</th><th class="num">土地 坪単価（中央値）</th><th class="num">戸建 価格（中央値）</th><th class="num">マンション 坪単価</th></tr></thead>
+      <thead><tr><th>町名</th><th class="num">直近3年 件数</th><th class="num">土地 坪単価（中央値）</th><th class="num">戸建 価格（中央値）</th>{hasCondo && <th class="num">マンション 坪単価</th>}</tr></thead>
       <tbody>
         {pages.map((t) => (
           <tr>
@@ -63,20 +144,33 @@ const cityGuides = (await getCollection('guide'))
             <td class="num">{t.summary.total3y}件</td>
             <td class="num">{t.summary.land.y3.count ? tsubo(t.summary.land.y3.medianTsubo) : '—'}</td>
             <td class="num">{t.summary.house.y3.count ? yen(t.summary.house.y3.medianPrice) : '—'}</td>
-            <td class="num">{t.summary.condo.y3.count ? tsubo(t.summary.condo.y3.medianTsubo) : '—'}</td>
+            {hasCondo && <td class="num">{t.summary.condo.y3.count ? tsubo(t.summary.condo.y3.medianTsubo) : '—'}</td>}
           </tr>
         ))}
       </tbody>
     </table>
   </div>
-
   {others.length > 0 && (
     <>
       <h3>取引が少ない町名（直近3年で3件未満）</h3>
-      <p class="small muted">件数が少なく相場として示しにくいため一覧のみ掲載しています。これらの町名の物件も査定・買取のご相談を承ります。</p>
+      <p class="small muted">件数が少なく相場として示しにくいため、町名だけを載せています。これらの町の物件も査定・買取のご相談を承ります。</p>
       <p class="small">{others.map((t) => t.name).join('、')}</p>
     </>
   )}
+
+  <h2>{c.name}で不動産を売るときの流れ</h2>
+  <SellSteps />
+  {cityGuides.length > 0 && (
+    <>
+      <h3>{c.name}の売却ガイド</h3>
+      <ul>
+        {cityGuides.map((g) => <li><a href={`/guide/${g.id}/`}>{g.data.title}</a></li>)}
+      </ul>
+    </>
+  )}
+
+  <h2>{c.name}の売却でよくある質問</h2>
+  <FaqList items={qa} />
 
   <CtaBlock areaName={c.name} summary={c.summary} city={c.name} />
 
@@ -84,5 +178,6 @@ const cityGuides = (await getCollection('guide'))
   <div class="chips">
     {CITIES.filter((x) => x.key !== c.key && agg.cities[x.key]).map((x) => <a href={`/${x.key}/`}>{x.name}の相場</a>)}
   </div>
-  <p class="note" style="margin-top:24px">{DATA_SOURCE}を当社で集計。取引価格情報は取引当事者へのアンケートに基づくため、実際の取引の一部です。最新期の件数は公表後に増えることがあります。</p>
+  <AuthorBox />
+  <p class="note" style="margin-top:24px">{DATA_SOURCE}を当社で集計（集計日 {agg.generatedAt}）。取引価格情報は取引当事者へのアンケートに基づくため、実際の取引の一部です。最新期の件数は公表後に増えることがあります。</p>
 </Base>

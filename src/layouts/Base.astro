@@ -10,11 +10,12 @@ interface Props {
   jsonLd?: object[];         // 追加の構造化データ
   noindex?: boolean;
   wide?: boolean;            // トップなど、ヒーローを全幅で使うページ
+  suffix?: string;           // 題名の後ろに付ける名前。指定が無いページは今までどおり SITE.shortName
   kaitori?: boolean;         // 買取の専用ページ。離脱時の案内（相場サイト向けの文面）を出さず、下の固定ボタンをページ内の買取フォームへ向ける
 }
-const { title, description, path, jsonLd = [], noindex = false, wide = false, kaitori = false } = Astro.props;
+const { title, description, path, jsonLd = [], noindex = false, wide = false, kaitori = false, suffix = SITE.shortName } = Astro.props;
 const canonical = new URL(path, SITE.url).href;
-const fullTitle = path === '/' ? SITE.name : `${title} | ${SITE.shortName}`;
+const fullTitle = path === '/' ? SITE.name : `${title} | ${suffix}`;
 
 const orgLd = {
   '@context': 'https://schema.org',
@@ -56,6 +57,7 @@ const siteLd = {
   <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <link rel="sitemap" href="/sitemap-index.xml" />
+  <link rel="alternate" type="application/rss+xml" title="不動産売却ガイドの更新" href="/rss.xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -135,6 +137,12 @@ const siteLd = {
     .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 12px; }
     .table-wrap table { margin: 0; }
     .k-table th { white-space: normal; width: 34%; min-width: 6.5em; }
+    .cnt { font-weight: 400; font-size: .82em; color: var(--muted); }
+    /* スマホで表が横に切れないように、余白を詰めて件数を次の行に落とす */
+    @media (max-width: 719px) {
+      .tight table { font-size: .82rem; } .tight th, .tight td { padding: 8px 6px; } .tight thead th, .tight tbody th { white-space: normal; line-height: 1.4; }
+      .tight .cnt { display: block; line-height: 1.4; }
+    }
     .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
     .card { border: 1px solid var(--rule); border-radius: 14px; padding: 16px 18px; background: #fff; box-shadow: 0 6px 20px rgba(20, 50, 40, .05); }
     .card h3 { margin: 0 0 6px; font-size: 1rem; }
@@ -220,7 +228,7 @@ const siteLd = {
         <a href="/fudosan-kaitori/">不動産買取</a>
         {/* 買取の専用ページでは「仲介」の文字を出さない（2026-11-20 康太さんの方針） */}
         {!kaitori && <a href="/kaitori/">仲介と買取</a>}
-        <a href="/guide/">状況別ガイド</a>
+        <a href="/guide/">売却ガイド</a>
         <a href="/results/">実績</a>
         <a href="/faq/">よくある質問</a>
         <a href="/company/">会社概要</a>
@@ -249,6 +257,9 @@ const siteLd = {
           <strong>対象エリア</strong>
           <ul>
             {CITIES.map((c) => <li><a href={`/${c.key}/`}>{c.name}の不動産相場</a></li>)}
+            <li><a href="/kanazawa/tochi/">金沢市の土地の売却相場</a></li>
+            <li><a href="/kanazawa/kodate/">金沢市の戸建の売却相場</a></li>
+            <li><a href="/kanazawa/mansion/">金沢市のマンションの売却相場</a></li>
           </ul>
         </div>
         <div>
@@ -256,7 +267,7 @@ const siteLd = {
           <ul>
             <li><a href="/fudosan-kaitori/">金沢市の不動産買取</a></li>
             {!kaitori && <li><a href="/kaitori/">仲介と当社買取の違い</a></li>}
-            <li><a href="/guide/">状況別の売却ガイド</a></li>
+            <li><a href="/guide/">不動産売却ガイド</a></li>
             <li><a href="/faq/">よくあるご質問</a></li>
             <li><a href="/contact/">ご相談・査定フォーム</a></li>
             <li><a href="/privacy/">プライバシーポリシー</a></li>

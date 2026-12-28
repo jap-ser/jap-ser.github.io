@@ -1,0 +1,28 @@
+---
+// ガイド記事の最後に入れる「地元の数字」。どの記事に何を出すかは lib/guide-map.ts の GUIDE_DATA
+import BandTable from './BandTable.astro';
+import { DATA_SOURCE } from '../config/site';
+import { agg } from '../lib/data';
+import { analysisOf, typePage } from '../lib/insight';
+import type { GuideTable } from '../lib/guide-map';
+interface Props { tables: GuideTable[] }
+const { tables } = Astro.props;
+const DEF = {
+  road: ['land', 'road', '前の道の幅', 'tsubo', '前の道の幅と土地の坪単価'], shape: ['land', 'shape', '土地の形', 'tsubo', '土地の形と坪単価'],
+  size: ['land', 'size', '土地の広さ', 'tsubo', '土地の広さと坪単価'], zone: ['land', 'zone', '用途地域', 'tsubo', '用途地域と土地の坪単価'],
+  houseAge: ['house', 'age', '築年数（売れたとき）', 'price', '築年数と戸建の価格'], houseSize: ['house', 'size', '敷地の広さ', 'price', '敷地の広さと戸建の価格'],
+  condoAge: ['condo', 'age', '築年数（売れたとき）', 'price', '築年数とマンションの価格'], condoPlan: ['condo', 'plan', '間取り', 'price', '間取りとマンションの価格'],
+} as const;
+const cities = [...new Set(tables.map((t) => t.city))];
+---
+<section>
+  <h2>数字で見る：{cities.map((c) => agg.cities[c].name).join('・')}で実際に売れた価格</h2>
+  {tables.map((t) => { const [type, axis, head, value, name] = DEF[t.axis]; const link = typePage(t.city, type); return (
+    <>
+      <h3>{agg.cities[t.city].name}：{name}</h3>
+      <BandTable bands={analysisOf(t.city)[type][axis]} head={head} value={value} ratio={axis === 'road' || axis === 'shape' || axis === 'size'} />
+      <p class="small"><a href={link ?? `/${t.city}/`}>{agg.cities[t.city].name}の{{ land: '土地', house: '戸建', condo: 'マンション' }[type]}の相場をもっと見る →</a></p>
+    </>
+  ); })}
+  <p class="note">{DATA_SOURCE}を当社で集計（直近3年・{agg.latestPeriodLabel}分まで。競売や関係者どうしの取引などを除く。5件未満の区分は価格を出していません）。</p>
+</section>

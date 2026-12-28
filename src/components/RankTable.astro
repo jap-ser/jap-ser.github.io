@@ -1,0 +1,26 @@
+---
+// 町名別のランキング（直近3年で5件以上の取引がある町だけ）
+import type { Ranked } from '../lib/insight';
+import { RANK_MIN } from '../lib/insight';
+import { tsubo, yen } from '../lib/data';
+import type { CityKey, TypeKey } from '../config/site';
+interface Props { city: CityKey; type: TypeKey; rows: Ranked[]; from?: number }
+const { city, type, rows, from = 1 } = Astro.props;
+---
+<div class="table-wrap tight">
+  <table>
+    <thead><tr><th class="num">順位</th><th>町名</th><th class="num">{type === 'house' ? '価格（中央値）' : '坪単価（中央値）'}</th><th class="num">{type === 'house' ? '築年（中央値）' : '坪単価の中間帯'}</th><th class="num">取引件数</th></tr></thead>
+    <tbody>
+      {rows.map((r, i) => { const s = r.town.summary[type].y3; return (
+        <tr>
+          <td class="num">{from + i}</td>
+          <th scope="row"><a href={`/${city}/${r.town.slug}/`}>{r.town.name}</a></th>
+          <td class="num"><b>{type === 'house' ? yen(r.value) : tsubo(r.value)}</b></td>
+          <td class="num">{type === 'house' ? (s.medianBuildingYear ? `${s.medianBuildingYear}年頃` : '—') : `${s.p25Tsubo}〜${s.p75Tsubo}万円`}</td>
+          <td class="num">{r.n}件</td>
+        </tr>
+      ); })}
+    </tbody>
+  </table>
+</div>
+<p class="note">直近3年で{RANK_MIN}件以上の取引がある町名だけを並べています。件数が少ない町は、1件の取引で順位が動きます。</p>

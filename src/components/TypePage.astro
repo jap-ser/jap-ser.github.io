@@ -1,0 +1,197 @@
+---
+// 市町×種別（土地・戸建・マンション）の相場ページの中身。/kanazawa/tochi/ などから使う
+//   全国型の相場サイトに無い「前の道の幅・形・広さ・築年数・間取りでの差」を、国交省の取引データから計算して載せる
+import Base from '../layouts/Base.astro';
+import Breadcrumb from './Breadcrumb.astro';
+import TrendChart from './TrendChart.astro';
+import CtaBlock from './CtaBlock.astro';
+import AnnualTable from './AnnualTable.astro';
+import AreaEstimate from './AreaEstimate.astro';
+import BandTable from './BandTable.astro';
+import RankTable from './RankTable.astro';
+import FaqList from './FaqList.astro';
+import AuthorBox from './AuthorBox.astro';
+import { DATA_SOURCE, type CityKey, type TypeKey } from '../config/site';
+import { agg, tsubo, yen, sqm, pct } from '../lib/data';
+import { analysisOf, diffText, officialSum, perTsubo, ranking, typePage, isPartialYear, RANK_MIN, TYPE_SLUG, type Band } from '../lib/insight';
+import { breadcrumbLd, faqLd } from '../lib/seo';
+
+interface Props { city: CityKey; type: TypeKey }
+const { city, type } = Astro.props;
+const c = agg.cities[city];
+const s = c.summary[type];
+const an = analysisOf(city)[type];
+const rank = ranking(c, type);
+const man1 = (v?: number | null) => (v == null ? '—' : v.toLocaleString('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const n3 = s.y3.count.toLocaleString('ja-JP');
+const path = `/${city}/${TYPE_SLUG[type]}/`;
+const word = { land: '土地', house: '戸建（一戸建て）', condo: 'マンション' }[type];
+const short = { land: '土地', house: '戸建', condo: 'マンション' }[type];
+
+const title = {
+  land: `${c.name}の土地の売却相場｜坪単価は${man1(s.y3.medianTsubo)}万円・町名別ランキング`,
+  house: `${c.name}の戸建の売却相場｜築年数別・町名別の価格（中央値${yen(s.y3.medianPrice)}）`,
+  condo: `${c.name}のマンション売却相場｜築年数別・間取り別・町名別の価格`,
+}[type];
+const h1 = { land: `${c.name}の土地の売却相場と坪単価`, house: `${c.name}の戸建（中古住宅）の売却相場`, condo: `${c.name}のマンションの売却相場` }[type];
+const desc = {
+  land: `${c.name}で直近3年に売れた土地${n3}件の坪単価は中央値${man1(s.y3.medianTsubo)}万円。前の道の幅・土地の形・広さでどれだけ変わるか、坪単価が高い町のランキング、広さ別の売却の目安をまとめました。`,
+  house: `${c.name}で直近3年に売れた戸建${n3}件の価格は中央値${yen(s.y3.medianPrice)}。築年数別・敷地の広さ別・町名別にいくらで売れているかと、古い家を売るときの考え方をまとめました。`,
+  condo: `${c.name}で直近3年に売れたマンション${n3}件の坪単価は中央値${man1(s.y3.medianTsubo)}万円。築年数別・間取り別・町名別の売却価格と、年ごとの動きをまとめました。`,
+}[type];
+const crumbs = [{ name: 'トップ', href: '/' }, { name: `${c.name}の相場`, href: `/${city}/` }, { name: `${short}の売却相場`, href: path }];
+const answer = {
+  land: `${c.name}の土地は、直近3年に売れた${n3}件の坪単価の中央値が${man1(s.y3.medianTsubo)}万円（中間帯は${s.y3.p25Tsubo}〜${s.y3.p75Tsubo}万円）です。1件あたりの総額は${yen(an.p25)}〜${yen(an.p75)}が中心です。`,
+  house: `${c.name}の戸建は、直近3年に売れた${n3}件の価格の中央値が${yen(s.y3.medianPrice)}です。${yen(an.p25)}〜${yen(an.p75)}が中心で、築年数による差がいちばん大きく出ます。`,
+  condo: `${c.name}のマンションは、直近3年に売れた${n3}件の坪単価の中央値が${man1(s.y3.medianTsubo)}万円、価格の中央値が${yen(s.y3.medianPrice)}です。${yen(an.p25)}〜${yen(an.p75)}が中心です。`,
+}[type];
+
+// 年ごとの動き（件数の少ない「年の途中」は比べる相手にしない）
+const val = (r: { tsubo: number | null; price: number | null }) => (type === 'house' ? r.price : r.tsubo);
+const fullYears = an.annual.filter((r) => !isPartialYear(r.year) && val(r) != null);
+const first = fullYears[0], lastY = fullYears[fullYears.length - 1];
+const chg = first && lastY && first !== lastY ? ((val(lastY)! - val(first)!) / val(first)!) * 100 : null;
+const fmt = (v: number | null) => (type === 'house' ? yen(v) : `坪${man1(v)}万円`);
+const moveText = chg == null ? '' : `${first.year}年は${fmt(val(first))}、${lastY.year}年は${fmt(val(lastY))}で、${Math.abs(chg) < 3 ? 'ほぼ横ばいです' : `${Math.abs(Math.round(chg))}%ほど${chg > 0 ? '上がっています' : '下がっています'}`}（各年の中央値の比較）。売れた物件の中身が年ごとに違うため、大まかな向きとしてご覧ください。`;
+const annual = { [type]: an.annual.map((r) => [r.year, r.n, val(r)]) } as any;
+
+const ok = (b?: Band) => b && b.n >= 5;
+const road4 = an.road?.[0], road6 = an.road?.[2], odd = an.shape?.[2], square = an.shape?.[0], big = an.size?.[4];
+const sizes = (an.size ?? []).filter((b) => ok(b) && b.tsubo != null);
+const bestSize = [...sizes].sort((a, b) => b.tsubo! - a.tsubo!)[0];
+const age = (an.age ?? []).filter((b) => ok(b) && b.price != null);
+const oldAge = an.age?.[type === 'house' ? 5 : 4], midAge = an.age?.[type === 'house' ? 3 : 2], youngAge = an.age?.[0];
+const plans = (an.plan ?? []).filter((b) => ok(b) && b.price != null);
+const off = officialSum(city), k = off['公示'], m = off['調査'];
+
+const qa = ({
+  land: [
+    { q: `${c.name}の土地の坪単価はいくらですか？`, a: answer + '町名によって差が大きいので、土地のある町名のページもご覧ください。' },
+    road4?.tsubo != null && { q: '前の道が狭い土地は安くなりますか？', a: `${c.name}の直近3年の取引では、前の道が4m未満の土地は坪${man1(road4.tsubo)}万円、${road6?.tsubo != null ? `6m以上8m未満は坪${man1(road6.tsubo)}万円でした。` : 'でした。'}${road4.ratio != null ? `同じ町の中で比べると、4m未満は${diffText(road4.ratio)}傾向です。` : ''}建て替えのときに敷地を下げる必要があるなど、使える面積に影響するためです。` },
+    big?.tsubo != null && bestSize && { q: '広い土地は、分けて売るほうが高くなりますか？', a: `坪単価がいちばん高いのは${bestSize.label}で坪${man1(bestSize.tsubo)}万円、330㎡以上（約100坪以上）は坪${man1(big.tsubo)}万円でした。広い土地は総額が大きくなるぶん買える人が限られます。ただし分けるには測量や登記の費用と時間がかかり、道への接し方によっては分けられないこともあるので、手取りで比べて決めるのがよいです。` },
+    { q: '古い家が建ったままの土地でも売れますか？', a: '売れます。解体してから売る方法と、建物を残したまま「古家付き土地」として売る方法があり、解体費・固定資産税・買主の層で向き不向きが分かれます。当社が建物ごと買い取ることもできます。買取の可否と価格は、査定・物件確認のうえで判断します。' },
+    k?.resYoy != null && { q: `${c.name}の土地は値上がりしていますか？`, a: `国の地価公示（${k.year}年1月1日時点）では、${c.name}の住宅地の平均は前の年から${pct(k.resYoy)}でした。${moveText}` },
+  ],
+  house: [
+    { q: `${c.name}の戸建はいくらで売れますか？`, a: answer + (youngAge?.price != null && oldAge?.price != null ? `築5年以内は${yen(youngAge.price)}、築41年以上は${yen(oldAge.price)}が中央値でした。` : '') },
+    oldAge?.price != null && { q: '築40年を超えた家でも売れますか？', a: `売れています。${c.name}では直近3年に、築41年以上の戸建が${oldAge.n}件取引され、価格の中央値は${yen(oldAge.price)}（中間帯 ${yen(oldAge.p25)}〜${yen(oldAge.p75)}）でした。このくらいの築年数になると、建物より土地の価値で価格が決まることが多くなります。` },
+    { q: '解体してから売るほうがよいですか？', a: '一律には言えません。更地のほうが買主の幅は広がりますが、解体費がかかり、住宅が無くなると土地の固定資産税が上がることがあります。先に解体費の見積りと、建物付きのままの査定を比べてから決めるのが安全です。' },
+    { q: '家財が残ったままでも相談できますか？', a: '相談できます。仲介で売る場合は引渡しまでに片付けるのが原則ですが、当社が買い取る場合は残ったままご相談いただけます。買取の可否と価格は、査定・物件確認のうえで判断します。' },
+    { q: '売り出してから売れるまで、どのくらいかかりますか？', a: '仲介の場合は、買主が見つかるまでの期間が読みにくく、引渡しまで数か月かかるのが一般的です。売りたい時期が決まっているときは、最初にお知らせください。逆算して売り出し価格や、途中で買取に切り替えるかどうかを一緒に考えます。' },
+  ],
+  condo: [
+    { q: `${c.name}のマンションはいくらで売れますか？`, a: answer },
+    youngAge?.tsubo != null && midAge?.tsubo != null && { q: '築年数でどのくらい下がりますか？', a: `直近3年の取引では、坪単価の中央値は${age.map((b) => `${b.label}が${man1(b.tsubo)}万円`).join('、')}でした。` },
+    chg != null && { q: `${c.name}のマンションの価格は上がっていますか？`, a: moveText },
+    plans.length >= 3 && { q: '間取りで価格は変わりますか？', a: `直近3年の価格の中央値は、${plans.map((b) => `${b.label}が${yen(b.price)}`).join('、')}でした。築年数や場所の違いも含まれるので、同じ建物・近い広さの取引と比べるのがいちばん確かです。` },
+    { q: '管理費や修繕積立金は、売却価格に影響しますか？', a: '影響します。買主は毎月の支払い全体で考えるため、管理費と修繕積立金の額、積立金の残高、大規模修繕の予定、滞納の有無を確認します。管理組合の資料を早めに用意しておくと話が進みやすくなります。' },
+  ],
+}[type] as any[]).filter(Boolean) as { q: string; a: string }[];
+const sib = (['land', 'house', 'condo'] as TypeKey[]).filter((t) => t !== type && typePage(city, t));
+---
+<Base title={title} description={desc} path={path} suffix="ジャパンサービス" jsonLd={[breadcrumbLd(crumbs), faqLd(qa)]}>
+  <Breadcrumb items={crumbs} />
+  <h1>{h1}</h1>
+  <p class="answer">{answer}</p>
+  <p class="lead">売り出し価格ではなく、国土交通省が公表している「実際に売れた価格」を当社で集計しました（{agg.latestPeriodLabel}分まで）。{c.name}の{word}の売却をお考えの方が、査定を受ける前に目安をつかむためのページです。</p>
+
+  {type === 'land' && (
+    <>
+      <h2>前の道の幅で、坪単価はこれだけ変わる</h2>
+      <BandTable bands={an.road} head="前の道の幅" value="tsubo" ratio />
+      <p>建物を建てるには、原則として幅4m以上の道に2m以上接している必要があります。4mに満たない道に面した土地は、建て替えのときに道の中心から2mの位置まで敷地を下げるのが一般的で（セットバック）、使える面積が減ります。その分が価格に表れます。道に接していない、または接している幅が足りない土地は、<a href="/guide/saikenchiku-fuka/">再建築不可の土地・家を売る方法</a>をご覧ください。</p>
+
+      <h2>土地の形での違い</h2>
+      <BandTable bands={an.shape} head="土地の形" value="tsubo" ratio />
+      <p>{odd?.ratio != null ? `同じ町の中で比べると、三角や旗竿などの整っていない形・奥まった土地は${diffText(odd.ratio)}傾向でした。` : ''}四角く整った土地は建物を置きやすく、買主の幅が広がります。形が整っていない土地でも、駐車場や庭としての使い方を示せると評価されることがあります。</p>
+
+      <h2>広さでの違い</h2>
+      <BandTable bands={an.size} head="土地の広さ" value="tsubo" ratio />
+      {bestSize && big?.tsubo != null && <p>坪単価がいちばん高いのは{bestSize.label}でした。家を1軒建てるのにちょうどよい広さは、買いたい人が多いためです。330㎡以上の広い土地は坪単価が下がりますが、分けて売れるかどうかで変わります（<a href="/guide/tochi-bunkatsu/">広い土地・共有の土地を売るとき</a>）。</p>}
+
+      <h2>用途地域での違い</h2>
+      <BandTable bands={an.zone} head="用途地域" value="tsubo" />
+      <p>用途地域は、建てられる建物の種類や大きさを決めているルールです。市街化調整区域は原則として新しく家を建てにくいため、坪単価が大きく下がります（<a href="/guide/shigaika-chousei/">市街化調整区域の土地・家を売る方法</a>）。</p>
+      <p class="note">以上の表は直近3年の取引から、競売や関係者どうしの取引などを除いて集計。「同じ町の中で比べた差」は、1件ごとにその町の坪単価の中央値と比べ、直近5年分をまとめたものです（場所の違いを除いて見るため）。</p>
+
+      <h2>広さ別の売却の目安（{c.name}全体）</h2>
+      <AreaEstimate stats={s.y3} name={`${c.name}全体`} />
+    </>
+  )}
+
+  {type === 'house' && (
+    <>
+      <h2>築年数別の価格</h2>
+      <BandTable bands={an.age} head="築年数（売れたとき）" value="price" />
+      <p>{youngAge?.price != null && oldAge?.price != null && `築5年以内の中央値は${yen(youngAge.price)}、築41年以上は${yen(oldAge.price)}でした。`}木造の家は、築年数がたつほど建物の評価が下がり、土地の価格に近づいていきます。ただし{oldAge?.n ? `築41年以上の家も直近3年で${oldAge.n}件売れており、` : ''}古いから売れないということではありません。手入れの状態、耐震の記録、雨漏りの有無で差が出ます。</p>
+
+      <h2>敷地の広さ別の価格</h2>
+      <BandTable bands={an.size} head="敷地の広さ" value="price" />
+      <p class="note">以上の表は直近3年の取引から、競売や関係者どうしの取引などを除いて集計。5件未満の区分は価格を出していません。</p>
+
+      <h2>古い家は「そのまま」「直して」「解体して」のどれで売る？</h2>
+      <ul>
+        <li><b>そのまま売る</b>：費用をかけずに始められます。土地として買いたい人にも届きます。<a href="/guide/furuie/">古い家が建っている土地の売り方</a></li>
+        <li><b>直してから売る</b>：かけた費用を価格に上乗せできるとは限りません。先に現状で査定を受けて比べます。<a href="/guide/baikyaku-mae-reform/">家を売る前にリフォームは必要？</a></li>
+        <li><b>解体して売る</b>：更地にすると買主の幅は広がりますが、解体費と固定資産税の増え方を先に確かめます。</li>
+      </ul>
+      <p>売り時に迷っている方は<a href="/guide/ie-uridoki/">一戸建てを売るタイミングの判断のしかた</a>、売り出したのに反応が少ない方は<a href="/guide/ie-urenai/">家が売れないときに見直す5つのこと</a>をご覧ください。</p>
+    </>
+  )}
+
+  {type === 'condo' && (
+    <>
+      <h2>築年数別の価格</h2>
+      <BandTable bands={an.age} head="築年数（売れたとき）" value="price" />
+      <BandTable bands={an.age} head="築年数（売れたとき）" value="tsubo" />
+      <p>マンションは、戸建より築年数の影響がはっきり出ます。一方で、古くても管理の状態がよい建物や、駅・学校に近い建物は値段が保たれやすい傾向があります。</p>
+
+      <h2>間取り別の価格</h2>
+      <BandTable bands={an.plan} head="間取り" value="price" />
+      <p class="note">以上の表は直近3年の取引から、競売や関係者どうしの取引などを除いて集計。場所や築年数の違いも含みます。5件未満の区分は価格を出していません。</p>
+
+      <h2>いちばんの物差しは「同じ建物の過去の取引」</h2>
+      <p>マンションは、同じ建物・近い広さの部屋がいくらで売れたかが、もっとも確かな目安になります。階数、向き、角部屋かどうか、リフォームの有無で上下します。査定のときは、その建物の過去の取引をもとに根拠を説明してもらってください。流れは<a href="/guide/mansion-baikyaku/">金沢でマンションを売るときの相場の見方と売却の流れ</a>にまとめています。</p>
+    </>
+  )}
+
+  <h2>{c.name}の{short}の相場の推移</h2>
+  {moveText && <p>{moveText}</p>}
+  <AnnualTable data={annual} note="各年に取引された分の中央値です。" />
+  {type === 'land' && <TrendChart rows={c.quarterly} title={`${c.name}の四半期ごとの取引（直近3年）`} />}
+
+  <h2 id="ranking">{type === 'house' ? `${c.name}の町名別 戸建の価格` : `${c.name}の町名別 ${short}の坪単価ランキング`}（{rank.length}町）</h2>
+  <RankTable city={city} type={type} rows={rank} />
+  <p><a href={`/${city}/#towns`}>取引が少ない町も含めた、{c.name}の町名一覧を見る →</a></p>
+
+  {type === 'land' && k && (
+    <>
+      <h2>{c.name}の公的な地価</h2>
+      <p>国の地価公示（{k.year}年1月1日時点）では、{c.name}の住宅地{k.resN}地点の平均は前の年から{pct(k.resYoy)}でした（上昇{k.up}・横ばい{k.flat}・下落{k.down}地点）。{m?.resYoy != null && `県の地価調査（${m.year}年7月1日時点）の住宅地の平均は${pct(m.resYoy)}です。`}住宅地で価格が高い地点は、{k.top.slice(0, 5).map((x) => `${x.place}（坪${perTsubo(x.price)}万円）`).join('、')}です。</p>
+      <p class="note">出典：国土交通省 国土数値情報（地価公示・都道府県地価調査）を当社で加工。</p>
+    </>
+  )}
+
+  <h2>査定の前にできる準備</h2>
+  <ul>
+    <li>固定資産税の納税通知書（課税明細書）か登記簿で、所在・面積・名義を確かめる</li>
+    {type !== 'condo' && <li>測量図や境界の資料をさがす。見つからなくても査定は受けられます（<a href="/guide/kyoukai-sokuryou/">境界があいまいな土地を売るとき</a>）</li>}
+    {type === 'condo' && <li>管理費・修繕積立金の額と、管理組合の総会資料を用意する</li>}
+    {type !== 'land' && <li>購入時の契約書・間取り図、リフォームや修繕の記録をまとめる</li>}
+    <li>相続した不動産なら、名義の変更（相続登記）が済んでいるか確認する（<a href="/guide/souzoku/">相続した家・土地を売るときの順番</a>）</li>
+  </ul>
+
+  <h2>{c.name}の{short}の売却でよくある質問</h2>
+  <FaqList items={qa} />
+
+  <CtaBlock areaName={`${c.name}の${short}`} summary={c.summary} city={c.name} />
+
+  <h2>あわせて見る</h2>
+  <div class="chips">
+    <a href={`/${city}/`}>{c.name}の町名別の相場</a>
+    {sib.map((t) => <a href={typePage(city, t)!}>{c.name}の{{ land: '土地', house: '戸建', condo: 'マンション' }[t]}の売却相場</a>)}
+    {(['kanazawa', 'hakusan', 'nonoichi', 'komatsu'] as CityKey[]).filter((x) => x !== city && typePage(x, type)).map((x) => <a href={typePage(x, type)!}>{agg.cities[x].name}の{short}の売却相場</a>)}
+  </div>
+  <AuthorBox />
+  <p class="note" style="margin-top:24px">{DATA_SOURCE}を当社で集計（集計日 {agg.generatedAt}）。取引価格情報は取引当事者へのアンケートに基づくため、実際の取引の一部です。ランキングは直近3年で{RANK_MIN}件以上の取引がある町名が対象です。</p>
+</Base>
