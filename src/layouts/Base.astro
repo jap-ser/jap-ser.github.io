@@ -190,6 +190,12 @@ const siteLd = {
     .prose h2 { margin-top: 32px; }
     .prose ul, .prose ol { padding-left: 1.4em; }
     .prose table { font-size: .9rem; }
+    /* 記事の中の表: スマホでは文字を折り返して幅に収め、それでも広い表だけ表の中で横に動かす（ページごと横にはみ出さないように） */
+    @media (max-width: 719px) {
+      .prose > table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; font-size: .82rem; }
+      .prose > table th, .prose > table td { white-space: normal; padding: 7px 6px; line-height: 1.55; min-width: 4.2em; }
+    }
+    .prose a { overflow-wrap: anywhere; }
     .aside-photo { float: right; width: 140px; margin: 0 0 12px 18px; }
     .aside-photo img { border-radius: 12px; box-shadow: 0 6px 18px rgba(20, 50, 40, .12); }
     .aside-photo small { display: block; font-size: .7rem; color: var(--muted); text-align: right; }
