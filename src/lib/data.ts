@@ -30,7 +30,11 @@ export function townsWithoutPage(city: City): Town[] {
 
 // 生成文章（data/text/*.json）。無ければ null
 const textFiles = import.meta.glob('../../data/text/*.json', { eager: true, import: 'default' }) as Record<string, { paragraphs: string[]; summary: string; generatedAt: string }>;
+// 数字が新しくなったのに文章の作り直しが済んでいない町（data/text-stale.json）は、古い数字の文章を出さない
+import staleRaw from '../../data/text-stale.json';
+const stale = new Set(staleRaw as string[]);
 export function textFor(id: string) {
+  if (stale.has(id)) return null;
   const hit = Object.entries(textFiles).find(([p]) => p.endsWith(`/${id}.json`));
   return hit ? hit[1] : null;
 }

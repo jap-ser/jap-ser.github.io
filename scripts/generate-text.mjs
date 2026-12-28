@@ -1,6 +1,8 @@
 // 町名ページ・市町ページの解説文を Claude Code で生成し data/text/ にキャッシュする
 // 数字はすべて aggregated.json から渡す。AIには数字を作らせない（プロンプトで禁止し、出力も検査する）
-// 使い方: node scripts/generate-text.mjs [--city kanazawa] [--limit 20] [--force]
+// 使い方: node scripts/generate-text.mjs [--city kanazawa] [--limit 20] [--force] [--stale-only]
+// 2026-12-28: 取引の多い町から順に作る。作り直しが間に合っていない町は data/text-stale.json に書き、ページでは古い文章を出さない
+//   （データが新しくなると500件以上が作り直しになり、Claude の利用枠を一度に使い切ってしまうため、月次は80件ずつにした）
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { AGG_FILE, TEXT_DIR, readJSON, writeJSON, loadEnv } from './_common.mjs';
@@ -12,6 +14,7 @@ const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : nu
 const onlyCity = opt('--city');
 const limit = opt('--limit') ? Number(opt('--limit')) : Infinity;
 const force = args.includes('--force');
+const staleOnly = args.includes('--stale-only'); // 文章は作らず、古くなった町の一覧だけ書き直す
 const MODEL = process.env.MODEL_SOUBA || undefined; // 未指定なら Claude Code の既定モデル
 
 const agg = readJSON(AGG_FILE);
@@ -84,6 +87,16 @@ for (const c of Object.values(agg.cities)) {
     if (t.hasPage) jobs.push({ id: `${c.key}_${t.slug}`, kind: '町名別の相場', name: `${c.name}${t.name}`, summary: t.summary });
   }
 }
+
+jobs.sort((a, b) => (b.id.includes('_') ? 0 : 1) - (a.id.includes('_') ? 0 : 1) || b.summary.total3y - a.summary.total3y);
+const hashOf = (j) => crypto.createHash('sha1').update(describe(j.name, j.summary, agg.latestPeriodLabel)).digest('hex').slice(0, 12);
+function writeStale() {
+  const ids = jobs.filter((j) => { const p = readJSON(path.join(TEXT_DIR, `${j.id}.json`)); return p && p.hash !== hashOf(j); }).map((j) => j.id);
+  if (!onlyCity) writeJSON(path.join(TEXT_DIR, '..', 'text-stale.json'), ids);
+  return ids.length;
+}
+if (staleOnly) { console.log(`古くなった文章: ${writeStale()}件 / 全${jobs.length}`); process.exit(0); }
+process.on('exit', () => { try { writeStale(); } catch {} });
 
 let done = 0, skipped = 0, failed = 0;
 let transientFails = 0;   // 連続した一時エラーの回数（成功でリセット）
