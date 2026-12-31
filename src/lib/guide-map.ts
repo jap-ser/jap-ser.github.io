@@ -36,6 +36,8 @@ export const GUIDE_DATA: Record<string, GuideTable[]> = {
   'jikka-jimai': [{ city: 'kanazawa', axis: 'houseAge' }],
   'akiya-koujo-kaisei': [{ city: 'kanazawa', axis: 'houseAge' }],
   'nini-baikyaku': [{ city: 'kanazawa', axis: 'houseAge' }],
+  rikon: [{ city: 'kanazawa', axis: 'houseAge' }],
+  sumikae: [{ city: 'kanazawa', axis: 'houseAge' }],
   'tochi-bunkatsu': [{ city: 'kanazawa', axis: 'size' }],
   'saikenchiku-fuka': [{ city: 'kanazawa', axis: 'road' }],
   'shigaika-chousei': [{ city: 'kanazawa', axis: 'zone' }],
